@@ -34,6 +34,13 @@
   .circle{position:relative;width:var(--circle);height:var(--circle);border-radius:50%;overflow:hidden;background:#1a1a1a;isolation:isolate;flex:none}
   .row{position:relative}
   .row.domino{max-width:calc(var(--circle) * 2 + var(--gap) * 2);margin:0 auto;row-gap:calc(var(--gap) * 1.2)}   /* 2 per line */
+  /* checkerboard: circles on a grid of half-columns, every other line shifted half a step */
+  .row.checker{--cgap:calc(var(--gap) * 1.8);
+    --circle:min(calc(var(--base) * .8), calc((100vw - 32px) / (var(--cols) + .5) - var(--cgap)));
+    display:grid;grid-template-columns:repeat(calc(var(--cols) * 2 + 1), calc((var(--circle) + var(--cgap)) / 2));
+    justify-content:center;column-gap:0;row-gap:calc(var(--cgap) * .9)}
+  .row.checker .node{grid-column-end:span 2;justify-self:center}
+  .row.checker .title{white-space:normal;width:calc(var(--circle) + var(--cgap) * .8);font-size:calc(var(--circle)*.12);line-height:1.05}
   /* smaller circle (PROJECTS): sits to the left of the centred pair without moving it, vertically centred on it */
   .node.small{--circle:calc(var(--base) * var(--k,1) * var(--s));position:absolute;
     right:calc(50% + var(--base) * var(--k,1) + var(--gap) * 1.5);top:calc(var(--base) * var(--k,1) * (1 - var(--s)) / 2)}
@@ -194,12 +201,16 @@ const demo = (name, n) => Array.from({length:n}, (_, i) => ({ title: `${name} ${
 
 const TREE = {
   title: 'Projects',
-  domino: true,                       // top row laid out like the four on a domino: a 2 x 2 square
+  checker: 4,                         // top row as a checkerboard, 4 per line (2 on phones), every other line shifted
   children: [
     { title: 'Free Palestine', fill: '#000' },
     { title: 'Ledir',          fill: '#000' },
     { title: 'Fluentsee',      fill: '#000' },
-    { title: 'Blendgen',       fill: '#000' }
+    { title: 'Blendgen',       fill: '#000' },
+    { title: 'Bernie Sanders', fill: '#000' },
+    { title: 'Treelapse',      fill: '#000' },
+    // spare circles: give one a title to use it
+    ...Array.from({length:10}, () => ({ title: '', fill: '#000' }))
   ]
 };
 
@@ -277,13 +288,14 @@ function buildRow(parent, depth){
   }
   r._k = k;
   if (parent.domino) r.classList.add('domino');
+  if (parent.checker){ r.classList.add('checker'); r._cols = parent.checker; }
   r.style.setProperty('--k', k);
   parent.children.forEach(n => {
     const isLink = !n.children && !n.items && n.href;
     const el = document.createElement(isLink ? 'a' : 'button');
     el.className = 'node';
     if (isLink){ el.href = n.href; el.target = LINK_TARGET; el.rel = 'noopener'; } else el.type = 'button';
-    el.setAttribute('aria-label', n.title);
+    el.setAttribute('aria-label', n.title || 'Coming soon');
     const c = document.createElement('div'); c.className = 'circle';
     if (n.size){ el.classList.add('small'); el.style.setProperty('--s', n.size); }
     if (n.fill){ const f = document.createElement('div'); f.className = 'media'; f.style.background = n.fill; c.appendChild(f); }
@@ -303,8 +315,20 @@ function buildRow(parent, depth){
     el.addEventListener('blur',       () => { el._focus = false; hoverState(el); });
     r.appendChild(el);
   });
+  if (r._cols) layoutChecker(r);
   return r;
 }
+/* checkerboard: place each circle on the half-column grid; odd lines shift right by half a step */
+function layoutChecker(r){
+  const cols = innerWidth < 560 ? 2 : r._cols;
+  r.style.setProperty('--cols', cols);
+  [...r.children].forEach((el, i) => {
+    const line = Math.floor(i / cols), col = i % cols;
+    el.style.gridColumnStart = 2 * col + 1 + (line % 2);
+    el.style.gridRow = line + 1;
+  });
+}
+addEventListener('resize', () => document.querySelectorAll('.row.checker').forEach(layoutChecker));
 
 function buildEmbed(n){
   const w = document.createElement('div'); w.className = 'embedRow';
