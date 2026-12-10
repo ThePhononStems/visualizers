@@ -234,8 +234,9 @@ const TREE = {
     { title: 'Elm Street New House Timelapse', fill: '#000' },
     { title: 'Wallpaper', fill: '#000' },
     { title: 'USA! USA! USA!', fill: '#000' },
-    // 28 circles = rows of 4, 3, 4, 3, 4, 3, 4, 3. To add more, add a line above;
-    // spares (blank circles) can fill out a row: ...Array.from({length:N}, () => ({ title: '', fill: '#000' }))
+    { title: 'Phosons', fill: '#000' },
+    // spare circles: give one a title to use it (32 circles = rows of 4, 3, 4, 3, 4, 3, 4, 3, 4)
+    ...Array.from({length:3}, () => ({ title: '', fill: '#000' }))
   ]
 };
 
