@@ -33,12 +33,11 @@
     -webkit-tap-highlight-color:transparent;text-decoration:none;color:inherit}
   .circle{position:relative;width:var(--circle);height:var(--circle);border-radius:50%;overflow:hidden;background:#1a1a1a;isolation:isolate;flex:none}
   .row{position:relative}
-  .row.domino{max-width:calc(var(--circle) * 2 + var(--gap) * 2);margin:0 auto;row-gap:calc(var(--gap) * 1.2)}   /* 2 per line */
-  /* checkerboard: circles on a grid of half-columns, every other line shifted half a step */
+  /* checkerboard: lines of 4 spread evenly across the width, lines of 3 sit in the gaps between them */
   .row.checker{--cgap:calc(var(--gap) * 1.8);
-    --circle:min(calc(var(--base) * .8), calc((100vw - 32px) / (var(--cols) + .5) - var(--cgap)));
-    display:grid;grid-template-columns:repeat(calc(var(--cols) * 2 + 1), calc((var(--circle) + var(--cgap)) / 2));
-    justify-content:center;column-gap:0;row-gap:calc(var(--cgap) * .9)}
+    --circle:min(calc(var(--base) * .8), calc((100vw - 32px) / var(--cols) - var(--cgap)));
+    display:grid;grid-template-columns:repeat(calc(var(--cols) * 2), 1fr);
+    column-gap:0;row-gap:calc(var(--cgap) * .9)}
   .row.checker .node{grid-column-end:span 2;justify-self:center}
   /* names sit inside the circles: thin white caps, widely spaced */
   .row.checker .title{position:absolute;top:0;left:50%;transform:translateX(-50%);margin:0;z-index:1;pointer-events:none;
@@ -205,7 +204,7 @@ const demo = (name, n) => Array.from({length:n}, (_, i) => ({ title: `${name} ${
 
 const TREE = {
   title: 'Projects',
-  checker: 4,                         // top row as a checkerboard, 4 per line (2 on phones), every other line shifted
+  checker: 4,                         // checkerboard: lines of 4 and 3 alternate (2 and 1 on phones), the 3s sit in the gaps
   children: [
     { title: 'Free Palestine', fill: '#000' },
     { title: 'Ledir',          fill: '#000' },
@@ -216,8 +215,12 @@ const TREE = {
     { title: 'The Crematorium', fill: '#000' },
     { title: 'Stereoke',        fill: '#000' },
     { title: 'La Habanera del Primer Amor Remix', fill: '#000' },
-    // spare circles: give one a title to use it
-    ...Array.from({length:7}, () => ({ title: '', fill: '#000' }))
+    { title: 'Texture Quilt',   fill: '#000' },
+    { title: 'Music for More',  fill: '#000' },
+    { title: 'Face the Music',  fill: '#000' },
+    { title: 'Madrid Retrospective 2015-2026', fill: '#000' },
+    // spare circle: give it a title to use it (14 circles = rows of 4, 3, 4, 3)
+    ...Array.from({length:1}, () => ({ title: '', fill: '#000' }))
   ]
 };
 
@@ -325,14 +328,15 @@ function buildRow(parent, depth){
   if (r._cols) layoutChecker(r);
   return r;
 }
-/* checkerboard: place each circle on the half-column grid; odd lines shift right by half a step */
+/* checkerboard: lines of `cols` and `cols - 1` alternate; the shorter lines sit in the gaps of the line above */
 function layoutChecker(r){
-  const cols = innerWidth < 560 ? 2 : r._cols;
+  const cols = innerWidth < 560 ? 2 : r._cols, period = 2 * cols - 1;
   r.style.setProperty('--cols', cols);
   [...r.children].forEach((el, i) => {
-    const line = Math.floor(i / cols), col = i % cols;
-    el.style.gridColumnStart = 2 * col + 1 + (line % 2);
-    el.style.gridRow = line + 1;
+    const k = i % period, pair = Math.floor(i / period) * 2;
+    const long = k < cols;                                   // a line of 4 (or of 3)
+    el.style.gridColumnStart = long ? 2 * k + 1 : 2 * (k - cols) + 2;
+    el.style.gridRow = pair + (long ? 1 : 2);
   });
 }
 addEventListener('resize', () => document.querySelectorAll('.row.checker').forEach(layoutChecker));
