@@ -40,11 +40,10 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1.05;lett
   <div class="wrap">
     <div>
       <h1>TABSAVE</h1>
-      <p class="sub">Everything you follow, in the order you care about.</p>
       <div class="counts" id="counts"></div>
       <div class="sync" id="sync"></div>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="expBtn" style="background:transparent;color:#eef2ef;border-color:#55636d">Copy list</button><button id="impBtn" style="background:transparent;color:#eef2ef;border-color:#55636d">Paste list</button><button class="add" id="addBtn">+ Add a tab</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="add" id="addBtn">+ Add a tab</button></div>
   </div>
 </header>
 
@@ -65,6 +64,8 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1.05;lett
 .main:hover .name{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 .more{position:absolute;top:24px;right:0;min-height:44px;width:34px;padding:0;border:0;background:transparent;font-size:20px;line-height:1;color:inherit}
 .dusty{filter:saturate(.35);opacity:.78}
+.tab.linked{background:linear-gradient(180deg,#2a2a2a 0%,#111 55%,#000 100%);color:#fff;border-bottom-color:#3a3a3a}
+.tab.linked .more{color:#fff}
 .nolink{font-size:13px;color:var(--mute);margin-top:2px}
 .dustnote{font-size:13px;font-style:italic;color:var(--mute)}
 .ghost{opacity:.35}.chosen{box-shadow:0 18px 30px -12px rgba(0,0,0,.55)}
@@ -174,7 +175,7 @@ function render(){lastC=cols();
       const idle=NOW()-(t.openedAt||t.createdAt||NOW());
       const dusty=idle>42*DAY&&NOW()-(t.createdAt||0)>42*DAY;
       let host='';try{host=new URL(url).hostname.replace(/^www\./,'')}catch{}
-      return `<li class="tab${dusty?' dusty':''}" data-id="${esc(t.id)}" style="${pos[i]};z-index:${n-i};--k:${n>1?(i/(n-1)).toFixed(3):0};animation-delay:${Math.min(i,24)*40}ms">
+      return `<li class="tab${url?' linked':''}${dusty?' dusty':''}" data-id="${esc(t.id)}" style="${pos[i]};z-index:${n-i};--k:${n>1?(i/(n-1)).toFixed(3):0};animation-delay:${Math.min(i,24)*40}ms">
         <a class="main" href="${esc(url)||'#'}" target="_blank" rel="noopener noreferrer">
           <div class="name">${esc(t.name)}</div>${url?'':'<div class="nolink">+ add link</div>'}
           ${dusty?`<div class="dustnote">Not opened in ${esc(ago(idle).replace(' ago',''))}. Still following?</div>`:''}
@@ -228,12 +229,6 @@ $('form').addEventListener('submit',e=>{
 $('fCancel').onclick=closeForm;
 $('veil').addEventListener('click',e=>{if(e.target.id==='veil')closeForm()});
 $('addBtn').onclick=()=>openForm();
-$('expBtn').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(tabs.map(t=>({name:t.name,url:t.url||''}))));showToast('List copied. Use Paste list in your other copy of TABSAVE.',false)}catch{showToast('Couldn’t copy here.',false)}};
-$('impBtn').onclick=async()=>{let txt='';try{txt=await navigator.clipboard.readText()}catch{}
-  let arr;try{arr=JSON.parse(txt)}catch{}
-  if(!Array.isArray(arr)){showToast('Copy a list from TABSAVE first, then press Paste list.',false);return}
-  const t0=NOW();isPH=false;tabs=arr.filter(x=>x&&x.name).map((x,i)=>({id:newId()+i,name:String(x.name).slice(0,80),url:normUrl(x.url||''),kind:'web',order:i,createdAt:t0,openedAt:t0,visits:0}));
-  localSave();render();showToast('Pasted '+tabs.length+' tabs.',false)};
 
 function samples(){loadPlaceholders();adopt();render()}
 
