@@ -94,6 +94,7 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1.05;lett
     <li>Click a tab to open that account in a new window.</li>
     <li>Drag tabs around to set your priorities. The ones you care about rise to the top, the rest sink.</li>
     <li>Right-click a tab (or tap ⋯) to open, edit, move it to the top, or delete it.</li>
+    <li>A tab can hold several links, such as someone’s Instagram and Facebook. Put one per line when you edit it, and each shows as a small button on the tab.</li>
     <li>Tabs you haven’t opened in over six weeks fade, so you can spot the ones to drop.</li>
   </ul>
 </div></footer>
@@ -104,7 +105,11 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1.05;lett
 .sheet{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;width:min(460px,100%);box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}
 .sheet h2{margin:0 0 14px;font-size:22px}
 .sheet label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
-.sheet input,.sheet select{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.sheet textarea{resize:vertical;font:inherit;font-size:16px;line-height:1.5}
+.chans{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chan{display:inline-flex;align-items:center;min-height:28px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid currentColor;color:inherit;text-decoration:none;opacity:.8}
+.chan:hover{opacity:1}
+.sheet input,.sheet textarea,.sheet select{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .sheet .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
 .primary{background:var(--rail);color:#fff;border-color:var(--rail)}
 .err{color:#e0452f;font-size:14px;min-height:1.2em;margin-top:6px}
@@ -122,8 +127,8 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1.05;lett
     <h2 id="fTitle">Add a tab</h2>
     <label for="fName">Name</label>
     <input id="fName" maxlength="80" placeholder="e.g. Nat Geo on Instagram" autocomplete="off">
-    <label for="fUrl">Link <span style="font-weight:400;color:var(--mute)">(you can add it later)</span></label>
-    <input id="fUrl" inputmode="url" placeholder="instagram.com/natgeo" autocomplete="off">
+    <label for="fUrl">Links <span style="font-weight:400;color:var(--mute)">(one per line; you can add them later)</span></label>
+    <textarea id="fUrl" rows="3" inputmode="url" placeholder="instagram.com/name&#10;facebook.com/name" autocomplete="off"></textarea>
     <div class="err" id="fErr"></div>
     <div class="row"><button type="button" id="fCancel">Cancel</button><button type="submit" class="primary" id="fSave">Add tab</button></div>
   </form>
@@ -150,6 +155,10 @@ let seeded=false,tabs=[], col=null, mode='loading', editing=null, menuFor=null, 
 if($('fKind'))$('fKind').innerHTML=Object.entries(KINDS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 
 function ago(ms){const m=ms/6e4;if(m<1)return'just now';if(m<60)return Math.round(m)+' min ago';const h=m/60;if(h<24)return Math.round(h)+'h ago';const d=h/24;if(d<14)return Math.round(d)+' days ago';if(d<60)return Math.round(d/7)+' weeks ago';return Math.round(d/30)+' months ago'}
+function linksOf(t){const l=Array.isArray(t.links)&&t.links.length?t.links:[t.url];return l.filter(u=>safeUrl(u))}
+function chanName(u){let h='';try{h=new URL(u).hostname.replace(/^(www|m)\./,'')}catch{return'link'}
+  const M={'instagram.com':'Instagram','facebook.com':'Facebook','fb.com':'Facebook','x.com':'X','twitter.com':'X','youtube.com':'YouTube','youtu.be':'YouTube','tiktok.com':'TikTok','threads.net':'Threads','threads.com':'Threads','bsky.app':'Bluesky','substack.com':'Substack','patreon.com':'Patreon','spotify.com':'Spotify','open.spotify.com':'Spotify','telegram.me':'Telegram','t.me':'Telegram','linkedin.com':'LinkedIn','twitch.tv':'Twitch','rumble.com':'Rumble'};
+  if(M[h])return M[h];const k=Object.keys(M).find(d=>h.endsWith('.'+d));return k?M[k]:h}
 function safeUrl(u){return /^https:\/\//i.test(u||'')?u:''}
 function normUrl(s){s=(s||'').trim();if(!s)return'';if(/^http:\/\//i.test(s))s='https://'+s.slice(7);if(!/^https:\/\//i.test(s))s='https://'+s.replace(/^\/+/,'');try{const u=new URL(s);return u.hostname.includes('.')?u.href:''}catch{return''}}
 
@@ -173,7 +182,7 @@ function render(){lastC=cols();
     for(let i=0;i<n;i++){const per=C>1&&r%2?C-1:C;if(j>=per){r++;j=0}
       const odd=C>1&&r%2;const sp=C>1?(odd?C:C-1):1;pos.push(`grid-row:${r+1};grid-column:${1+j*sp}/span ${sp}`);j++}
     list.innerHTML=tabs.map((t,i)=>{
-      const k=KINDS[t.kind]||KINDS.web, url=safeUrl(t.url);
+      const k=KINDS[t.kind]||KINDS.web, links=linksOf(t), url=links[0]||'';
       const idle=NOW()-(t.openedAt||t.createdAt||NOW());
       const dusty=idle>42*DAY&&NOW()-(t.createdAt||0)>42*DAY;
       let host='';try{host=new URL(url).hostname.replace(/^www\./,'')}catch{}
@@ -181,7 +190,7 @@ function render(){lastC=cols();
         <a class="main" href="${esc(url)||'#'}" target="_blank" rel="noopener noreferrer">
           <div class="name">${esc(t.name)}</div>${url?'':'<div class="nolink">+ add link</div>'}
           ${dusty?`<div class="dustnote">Not opened in ${esc(ago(idle).replace(' ago',''))}. Still following?</div>`:''}
-        </a>
+        </a>${links.length>1?`<div class="chans">${links.map(l=>`<a class="chan" href="${esc(l)}" target="_blank" rel="noopener noreferrer">${esc(chanName(l))}</a>`).join('')}</div>`:''}
         <button class="more" aria-label="Options for ${esc(t.name)}" data-e="more">⋯</button>
       </li>`}).join('');
   }
@@ -210,20 +219,20 @@ function newId(){return't'+NOW().toString(36)+Math.random().toString(36).slice(2
 function openForm(t){
   editing=t||null;
   $('fTitle').textContent=t?'Edit tab':'Add a tab';$('fSave').textContent=t?'Save':'Add tab';
-  $('fName').value=t?t.name:'';$('fUrl').value=t?(t.url||'').replace(/^https:\/\//,''):'';
+  $('fName').value=t?t.name:'';$('fUrl').value=t?linksOf(t).map(l=>l.replace(/^https:\/\//,'')).join('\n'):'';
   $('fErr').textContent='';
   $('veil').classList.add('on');setTimeout(()=>$('fName').focus(),30);
 }
 function closeForm(){$('veil').classList.remove('on');editing=null}
 $('form').addEventListener('submit',e=>{
   e.preventDefault();
-  const name=$('fName').value.trim(), rawUrl=$('fUrl').value.trim(), url=normUrl(rawUrl);
+  const name=$('fName').value.trim(), raws=$('fUrl').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean), links=raws.map(normUrl), bad=raws.find((r,i)=>!links[i]), url=links[0]||'';
   if(!name){$('fErr').textContent='Give it a name.';return}
-  if(rawUrl&&!url){$('fErr').textContent='That link doesn’t look right. Try something like instagram.com/name.';return}
-  if(editing){Object.assign(editing,{name,url});put(editing)}
+  if(bad){$('fErr').textContent='“'+bad.slice(0,60)+'” doesn’t look like a link. Try something like instagram.com/name.';return}
+  if(editing){Object.assign(editing,{name,url,links});put(editing)}
   else{
     const min=tabs.reduce((m,t)=>Math.min(m,t.order??0),0);
-    const t={id:newId(),name,url,openedAt:NOW(),createdAt:NOW(),visits:0,order:min-1};
+    const t={id:newId(),name,url,links,openedAt:NOW(),createdAt:NOW(),visits:0,order:min-1};
     tabs.push(t);put(t);
   }
   closeForm();render();
@@ -262,8 +271,8 @@ list.addEventListener('click',e=>{
     if(k==='add')openForm();if(k==='samples')samples();
     if(k==='more'){const t=byId(b.closest('.tab').dataset.id);const r=b.getBoundingClientRect();showMenu(t,r.right-200,r.bottom+4)}
     return}
-  const a=e.target.closest('a.main');
-  if(a){const t=byId(a.closest('.tab').dataset.id);if(!safeUrl(t?.url)){e.preventDefault();if(t)openForm(t);return}setTimeout(()=>markSeen(t),50)}
+  const a=e.target.closest('a.main,a.chan');
+  if(a){const t=byId(a.closest('.tab').dataset.id);if(!linksOf(t||{}).length){e.preventDefault();if(t)openForm(t);return}setTimeout(()=>markSeen(t),50)}
 });
 list.addEventListener('contextmenu',e=>{const li=e.target.closest('.tab');if(!li)return;e.preventDefault();showMenu(byId(li.dataset.id),e.clientX,e.clientY)});
 
