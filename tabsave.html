@@ -207,7 +207,18 @@ async function put(t){if(isPH&&!t._adopting){isPH=false;tabs.forEach(x=>{if(x!==
   localSave();
 }
 async function drop(t){if(isPH){isPH=false;tabs.forEach(x=>put(x))}if(mode==='db'){try{await col.doc(t.id).delete()}catch{}}localSave()}
-function useLocal(note){if(mode==='db')return;mode='local';tabs=localLoad();if(!tabs.length&&!seeded){seeded=true;loadPlaceholders()}$('sync').textContent=note;render()}
+/* tabs added to the built-in list after you started using TABSAVE are added to your saved list once */
+function mergeDefaults(){
+  const KEY=LS+'.known';let known=null;try{known=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+  if(!Array.isArray(known))known=PH.map(p=>p[0]).filter(n=>!['ENVIRONMENT','MUSIC FOR MORE','MATRIX IRL'].includes(n));
+  const have=new Set(tabs.map(t=>t.name.toLowerCase()));let added=0;
+  PH.forEach((p,i)=>{if(known.includes(p[0])||have.has(p[0].toLowerCase()))return;
+    let before=null;for(let k=i-1;k>=0&&!before;k--)before=tabs.find(t=>t.name===PH[k][0]);
+    const t0=NOW();tabs.push({id:newId()+i,name:p[0],url:p[1]||'',kind:'web',order:before?(before.order??0)+0.5:1e9,createdAt:t0,openedAt:t0,visits:0});added++;tabs.sort((a,b)=>(a.order??0)-(b.order??0));tabs.forEach((t,k)=>t.order=k)});
+  if(added){tabs.sort((a,b)=>(a.order??0)-(b.order??0));tabs.forEach((t,i)=>t.order=i);localSave()}
+  try{localStorage.setItem(KEY,JSON.stringify(PH.map(p=>p[0])))}catch{}
+}
+function useLocal(note){if(mode==='db')return;mode='local';tabs=localLoad();if(!tabs.length&&!seeded){seeded=true;loadPlaceholders()}else mergeDefaults();$('sync').textContent=note;render()}
 
 function connect(){useLocal('')}
 
