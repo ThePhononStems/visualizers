@@ -109,6 +109,13 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1.05;lett
 .chans{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .chan{display:inline-flex;align-items:center;min-height:28px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid currentColor;color:inherit;text-decoration:none;opacity:.8}
 .chan:hover{opacity:1}
+.sub{display:block;font-weight:800;font-size:15px;line-height:1.2;color:inherit;text-decoration:none;margin-top:8px;padding-top:8px;border-top:1px solid color-mix(in oklab,currentColor 25%,transparent);overflow-wrap:break-word}
+.sub:hover{text-decoration:underline;text-underline-offset:3px}
+.paren{font-family:Archivo,system-ui,sans-serif;font-weight:400;font-size:.68em;letter-spacing:.02em;opacity:.85;white-space:nowrap}
+.tab:has(.sub){padding-top:30px}
+.tab:has(.sub) .name{font-size:15px;line-height:1.05}
+.tab:has(.sub) .sub{font-size:14px;line-height:1.05;margin-top:4px;padding-top:4px}
+.tab:has(.sub) .main{min-height:0}
 .sheet input,.sheet textarea,.sheet select{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .sheet .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
 .primary{background:var(--rail);color:#fff;border-color:var(--rail)}
@@ -127,7 +134,7 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1.05;lett
     <h2 id="fTitle">Add a tab</h2>
     <label for="fName">Name</label>
     <input id="fName" maxlength="80" placeholder="e.g. Nat Geo on Instagram" autocomplete="off">
-    <label for="fUrl">Links <span style="font-weight:400;color:var(--mute)">(one per line; you can add them later)</span></label>
+    <label for="fUrl">Links <span style="font-weight:400;color:var(--mute)">(one per line; put a name before a link to label it)</span></label>
     <textarea id="fUrl" rows="3" inputmode="url" placeholder="instagram.com/name&#10;facebook.com/name" autocomplete="off"></textarea>
     <div class="err" id="fErr"></div>
     <div class="row"><button type="button" id="fCancel">Cancel</button><button type="submit" class="primary" id="fSave">Add tab</button></div>
@@ -155,14 +162,16 @@ let seeded=false,tabs=[], col=null, mode='loading', editing=null, menuFor=null, 
 if($('fKind'))$('fKind').innerHTML=Object.entries(KINDS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 
 function ago(ms){const m=ms/6e4;if(m<1)return'just now';if(m<60)return Math.round(m)+' min ago';const h=m/60;if(h<24)return Math.round(h)+'h ago';const d=h/24;if(d<14)return Math.round(d)+' days ago';if(d<60)return Math.round(d/7)+' weeks ago';return Math.round(d/30)+' months ago'}
-function linksOf(t){const l=Array.isArray(t.links)&&t.links.length?t.links:[t.url];return l.filter(u=>safeUrl(u))}
+function fmt(x){return esc(x).replace(/\(([^)]*)\)/g,'<span class="paren">($1)</span>')}
+function linkPairs(t){const L=Array.isArray(t.links)&&t.links.length?t.links:[t.url],lab=Array.isArray(t.labels)?t.labels:[];return L.map((u,i)=>({u,l:lab[i]||''})).filter(p=>safeUrl(p.u))}
+function linksOf(t){return linkPairs(t).map(p=>p.u)}
 function chanName(u){let h='';try{h=new URL(u).hostname.replace(/^(www|m)\./,'')}catch{return'link'}
   const M={'instagram.com':'Instagram','facebook.com':'Facebook','fb.com':'Facebook','x.com':'X','twitter.com':'X','youtube.com':'YouTube','youtu.be':'YouTube','tiktok.com':'TikTok','threads.net':'Threads','threads.com':'Threads','bsky.app':'Bluesky','substack.com':'Substack','patreon.com':'Patreon','spotify.com':'Spotify','open.spotify.com':'Spotify','telegram.me':'Telegram','t.me':'Telegram','linkedin.com':'LinkedIn','twitch.tv':'Twitch','rumble.com':'Rumble'};
   if(M[h])return M[h];const k=Object.keys(M).find(d=>h.endsWith('.'+d));return k?M[k]:h}
 function safeUrl(u){return /^https:\/\//i.test(u||'')?u:''}
 function normUrl(s){s=(s||'').trim();if(!s)return'';if(/^http:\/\//i.test(s))s='https://'+s.slice(7);if(!/^https:\/\//i.test(s))s='https://'+s.replace(/^\/+/,'');try{const u=new URL(s);return u.hostname.includes('.')?u.href:''}catch{return''}}
 
-const PH=[["Gabriel Rufián", "https://instagram.com/gabrielrufian", "web"], ["MUSIC FOR MORE", "", "web"], ["Stacy", "", "web"], ["vv abundant", "", "web"], ["Jessie Duquette", "", "web"], ["Strange Planet", "", "web"], ["Involuntary Painting", "", "web"], ["Linguistic Ambiguity", "", "web"], ["Bad Faith", "", "web"], ["Katie Halper", "", "web"], ["Chris Hedges", "", "web"], ["Due Dissidence", "", "web"], ["ENVIRONMENT", "", "web"], ["MATRIX IRL", "", "web"], ["DOPPLER RADAR (MASS)", "https://www.accuweather.com/en/us/massachusetts/weather-radar", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"]];
+const PH=[["BAD FAITH (YOUTUBE)", "https://www.youtube.com/@BadFaithPodcast/videos", "web"], ["DOPPLER RADAR (MASS)", "https://www.accuweather.com/en/us/massachusetts/weather-radar", "web"], ["JASON BALDARI PHOTO", "https://www.instagram.com/jasonbaldariphoto/", "web"], ["Gabriel Rufián", "https://instagram.com/gabrielrufian", "web"], ["Chris Hedges", "https://www.youtube.com/@ChrisHedgesChannel/videos", "web"], ["Due Dissidence", "https://www.youtube.com/@DueDissidence/videos", "web"], ["MUSIC FOR MORE", "", "web"], ["Stacy", "", "web"], ["vv abundant", "", "web"], ["Jessie Duquette", "", "web"], ["Strange Planet", "", "web"], ["Involuntary Painting", "", "web"], ["Linguistic Ambiguity", "", "web"], ["Katie Halper", "", "web"], ["ENVIRONMENT", "", "web"], ["MATRIX IRL", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"]];
 let isPH=false;
 function loadPlaceholders(){const t0=NOW();isPH=true;tabs=PH.map((p,i)=>({id:'ph'+i,name:p[0],url:p[1],kind:p[2],order:i,createdAt:t0,openedAt:t0,visits:0}))}
 /* placeholders live only on screen until you change something; then the whole list is saved */
@@ -188,9 +197,11 @@ function render(){lastC=cols();
       let host='';try{host=new URL(url).hostname.replace(/^www\./,'')}catch{}
       return `<li class="tab${url?' linked':''}${dusty?' dusty':''}" data-id="${esc(t.id)}" style="${pos[i]};z-index:${n-i};--k:${n>1?(i/(n-1)).toFixed(3):0};animation-delay:${Math.min(i,24)*40}ms">
         <a class="main" href="${esc(url)||'#'}" target="_blank" rel="noopener noreferrer">
-          <div class="name">${esc(t.name)}</div>${url?'':'<div class="nolink">+ add link</div>'}
+          <div class="name">${fmt(t.name)}</div>${url?'':'<div class="nolink">+ add link</div>'}
           ${dusty?`<div class="dustnote">Not opened in ${esc(ago(idle).replace(' ago',''))}. Still following?</div>`:''}
-        </a>${links.length>1?`<div class="chans">${links.map(l=>`<a class="chan" href="${esc(l)}" target="_blank" rel="noopener noreferrer">${esc(chanName(l))}</a>`).join('')}</div>`:''}
+        </a>${(()=>{const P=linkPairs(t);if(P.length<2)return'';
+          if(P.slice(1).some(p=>p.l))return P.slice(1).map(p=>`<a class="sub" href="${esc(p.u)}" target="_blank" rel="noopener noreferrer">${fmt(p.l||chanName(p.u))}</a>`).join('');
+          return`<div class="chans">${P.map(p=>`<a class="chan" href="${esc(p.u)}" target="_blank" rel="noopener noreferrer">${esc(p.l||chanName(p.u))}</a>`).join('')}</div>`})()}
         <button class="more" aria-label="Options for ${esc(t.name)}" data-e="more">⋯</button>
       </li>`}).join('');
   }
@@ -210,15 +221,25 @@ async function drop(t){if(isPH){isPH=false;tabs.forEach(x=>put(x))}if(mode==='db
 /* tabs added to the built-in list after you started using TABSAVE are added to your saved list once */
 function mergeDefaults(){
   const KEY=LS+'.known';let known=null;try{known=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
-  if(!Array.isArray(known))known=PH.map(p=>p[0]).filter(n=>!['ENVIRONMENT','MUSIC FOR MORE','MATRIX IRL'].includes(n));
+  if(!Array.isArray(known))known=PH.map(p=>p[0]).filter(n=>!['ENVIRONMENT','MUSIC FOR MORE','MATRIX IRL','DOPPLER RADAR (MASS)','JASON BALDARI PHOTO'].includes(n));
   const have=new Set(tabs.map(t=>t.name.toLowerCase()));let added=0;
   PH.forEach((p,i)=>{if(known.includes(p[0])||have.has(p[0].toLowerCase()))return;
     let before=null;for(let k=i-1;k>=0&&!before;k--)before=tabs.find(t=>t.name===PH[k][0]);
     const t0=NOW();tabs.push({id:newId()+i,name:p[0],url:p[1]||'',kind:'web',order:before?(before.order??0)+0.5:1e9,createdAt:t0,openedAt:t0,visits:0});added++;tabs.sort((a,b)=>(a.order??0)-(b.order??0));tabs.forEach((t,k)=>t.order=k)});
+  PH.forEach(p=>{if(!p[1])return;const t=tabs.find(t=>t.name===p[0]);if(t&&!linksOf(t).length){t.url=p[1];t.links=[p[1]];added++}});
   if(added){tabs.sort((a,b)=>(a.order??0)-(b.order??0));tabs.forEach((t,i)=>t.order=i);localSave()}
   try{localStorage.setItem(KEY,JSON.stringify(PH.map(p=>p[0])))}catch{}
 }
-function useLocal(note){if(mode==='db')return;mode='local';tabs=localLoad();if(!tabs.length&&!seeded){seeded=true;loadPlaceholders()}else mergeDefaults();$('sync').textContent=note;render()}
+function linkedTop(){const KEY=LS+'.linkedTop4';try{if(localStorage.getItem(KEY))return}catch{return}
+  tabs.sort((a,b)=>(a.order??0)-(b.order??0));const TOP=["BAD FAITH (YOUTUBE)", "DOPPLER RADAR (MASS)", "JASON BALDARI PHOTO", "Gabriel Rufián", "Chris Hedges", "Due Dissidence"],T=TOP.map(n=>tabs.find(t=>t.name===n)).filter(Boolean),L=tabs.filter(t=>!T.includes(t)&&linksOf(t).length),R=tabs.filter(t=>!T.includes(t)&&!linksOf(t).length);
+  tabs=T.concat(L,R);tabs.forEach((t,i)=>t.order=i);localSave();try{localStorage.setItem(KEY,'1')}catch{}}
+/* one-time edits to saved tabs */
+function applyPatches(){const KEY=LS+'.patch.bf1';try{if(localStorage.getItem(KEY))return}catch{return}
+  const t=tabs.find(t=>t.name==='Bad Faith'||t.name==='BAD FAITH (YOUTUBE)');
+  if(t){const YT='https://www.youtube.com/@BadFaithPodcast/videos',X='https://x.com/briebriejoy';
+    t.name='BAD FAITH (YOUTUBE)';t.url=YT;t.links=[YT,X];t.labels=['','BRIAHNA JOY GRAY (TWITTER)']}
+  if(!isPH&&tabs.length){localSave();try{localStorage.setItem(KEY,'1')}catch{}}}
+function useLocal(note){if(mode==='db')return;mode='local';tabs=localLoad();applyPatches();if(!tabs.length&&!seeded){seeded=true;loadPlaceholders();applyPatches()}else{mergeDefaults();linkedTop()}$('sync').textContent=note;render()}
 
 function connect(){useLocal('')}
 
@@ -230,20 +251,20 @@ function newId(){return't'+NOW().toString(36)+Math.random().toString(36).slice(2
 function openForm(t){
   editing=t||null;
   $('fTitle').textContent=t?'Edit tab':'Add a tab';$('fSave').textContent=t?'Save':'Add tab';
-  $('fName').value=t?t.name:'';$('fUrl').value=t?linksOf(t).map(l=>l.replace(/^https:\/\//,'')).join('\n'):'';
+  $('fName').value=t?t.name:'';$('fUrl').value=t?linkPairs(t).map(p=>(p.l?p.l+'  ':'')+p.u.replace(/^https:\/\//,'')).join('\n'):'';
   $('fErr').textContent='';
   $('veil').classList.add('on');setTimeout(()=>$('fName').focus(),30);
 }
 function closeForm(){$('veil').classList.remove('on');editing=null}
 $('form').addEventListener('submit',e=>{
   e.preventDefault();
-  const name=$('fName').value.trim(), raws=$('fUrl').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean), links=raws.map(normUrl), bad=raws.find((r,i)=>!links[i]), url=links[0]||'';
+  const name=$('fName').value.trim(), lines=$('fUrl').value.split(/\n+/).map(x=>x.trim()).filter(Boolean), split=lines.map(x=>{const m=x.match(/^(.*?)[\s|:–-]*\s(\S+)$/);return m&&m[1].trim()?{l:m[1].trim().replace(/[|:–-]+$/,'').trim(),r:m[2]}:{l:'',r:x}}), raws=split.map(x=>x.r), labels=split.map(x=>x.l.slice(0,60)), links=raws.map(normUrl), bad=raws.find((r,i)=>!links[i]), url=links[0]||'';
   if(!name){$('fErr').textContent='Give it a name.';return}
   if(bad){$('fErr').textContent='“'+bad.slice(0,60)+'” doesn’t look like a link. Try something like instagram.com/name.';return}
-  if(editing){Object.assign(editing,{name,url,links});put(editing)}
+  if(editing){Object.assign(editing,{name,url,links,labels});put(editing)}
   else{
     const min=tabs.reduce((m,t)=>Math.min(m,t.order??0),0);
-    const t={id:newId(),name,url,links,openedAt:NOW(),createdAt:NOW(),visits:0,order:min-1};
+    const t={id:newId(),name,url,links,labels,openedAt:NOW(),createdAt:NOW(),visits:0,order:min-1};
     tabs.push(t);put(t);
   }
   closeForm();render();
@@ -282,7 +303,7 @@ list.addEventListener('click',e=>{
     if(k==='add')openForm();if(k==='samples')samples();
     if(k==='more'){const t=byId(b.closest('.tab').dataset.id);const r=b.getBoundingClientRect();showMenu(t,r.right-200,r.bottom+4)}
     return}
-  const a=e.target.closest('a.main,a.chan');
+  const a=e.target.closest('a.main,a.chan,a.sub');
   if(a){const t=byId(a.closest('.tab').dataset.id);if(!linksOf(t||{}).length){e.preventDefault();if(t)openForm(t);return}setTimeout(()=>markSeen(t),50)}
 });
 list.addEventListener('contextmenu',e=>{const li=e.target.closest('.tab');if(!li)return;e.preventDefault();showMenu(byId(li.dataset.id),e.clientX,e.clientY)});
