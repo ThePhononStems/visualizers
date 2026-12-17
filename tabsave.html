@@ -317,6 +317,13 @@ if(window.Sortable){
 new ResizeObserver(()=>{if(cols()!==lastC&&!document.querySelector('.sortable-chosen'))render()}).observe($('list').parentElement);
 setInterval(()=>{if(!$('menu').classList.contains('on'))render()},60000);
 render();connect();
+/* if a newer version has been pushed, load it instead of an old saved copy */
+const TABSAVE_VERSION='2026-12-17a';
+try{const base=location.href.split('#')[0].split('?')[0];
+  fetch(base+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
+    const m=t.match(/const TABSAVE_VERSION='([^']+)'/);
+    if(m&&m[1]!==TABSAVE_VERSION){let k='tsv-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch{}
+      location.replace(base+'?v='+encodeURIComponent(m[1]))}}).catch(()=>{})}catch{}
 }
 </script>
 </body>
