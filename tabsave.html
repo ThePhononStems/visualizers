@@ -172,7 +172,7 @@ function chanName(u){let h='';try{h=new URL(u).hostname.replace(/^(www|m)\./,'')
 function safeUrl(u){return /^https:\/\//i.test(u||'')?u:''}
 function normUrl(s){s=(s||'').trim();if(!s)return'';if(/^http:\/\//i.test(s))s='https://'+s.slice(7);if(!/^https:\/\//i.test(s))s='https://'+s.replace(/^\/+/,'');try{const u=new URL(s);return u.hostname.includes('.')?u.href:''}catch{return''}}
 
-const PH=[["BAD FAITH (YOUTUBE)", "https://www.youtube.com/@BadFaithPodcast/videos", "web"], ["DOPPLER RADAR (MASS)", "https://www.accuweather.com/en/us/massachusetts/weather-radar", "web"], ["JASON BALDARI PHOTO", "https://www.instagram.com/jasonbaldariphoto/", "web"], ["Gabriel Rufián", "https://instagram.com/gabrielrufian", "web"], ["Chris Hedges", "https://www.youtube.com/@ChrisHedgesChannel/videos", "web"], ["Due Dissidence", "https://www.youtube.com/@DueDissidence/videos", "web"], ["DANIEL HEIDKAMP", "https://www.instagram.com/danielheidkamp", "web"], ["ERIC LAURITS", "https://www.instagram.com/ericlaurits", "web"], ["Edel Rodriguez", "https://www.instagram.com/edelrodriguezstudio", "web"], ["EL PAIS", "https://www.instagram.com/el_pais", "web"], ["vv abundant", "https://www.instagram.com/vv_abundant/", "web"], ["Stacy", "https://www.instagram.com/pietaricreative", "web"], ["Jesse Duquette", "https://www.instagram.com/misterjesseduquette", "web"], ["Strange Planet", "", "web"], ["Involuntary Painting", "", "web"], ["Linguistic Ambiguity", "", "web"], ["Katie Halper", "", "web"], ["ENVIRONMENT", "", "web"], ["MATRIX IRL", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"]];
+const PH=[["BAD FAITH (YOUTUBE)", "https://www.youtube.com/@BadFaithPodcast/videos", "web"], ["DOPPLER RADAR (MASS)", "https://www.accuweather.com/en/us/massachusetts/weather-radar", "web"], ["JASON BALDARI PHOTO", "https://www.instagram.com/jasonbaldariphoto/", "web"], ["Gabriel Rufián", "https://instagram.com/gabrielrufian", "web"], ["Chris Hedges", "https://www.youtube.com/@ChrisHedgesChannel/videos", "web"], ["Due Dissidence", "https://www.youtube.com/@DueDissidence/videos", "web"], ["DANIEL HEIDKAMP", "https://www.instagram.com/danielheidkamp", "web"], ["ERIC LAURITS", "https://www.instagram.com/ericlaurits", "web"], ["Edel Rodriguez", "https://www.instagram.com/edelrodriguezstudio", "web"], ["EL PAIS", "https://www.instagram.com/el_pais", "web"], ["vv abundant", "https://www.instagram.com/vv_abundant/", "web"], ["Stacy", "https://www.instagram.com/pietaricreative", "web"], ["Jesse Duquette", "https://www.instagram.com/misterjesseduquette", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"]];
 let isPH=false;
 function loadPlaceholders(){const t0=NOW();isPH=true;tabs=PH.map((p,i)=>({id:'ph'+i,name:p[0],url:p[1],kind:p[2],order:i,createdAt:t0,openedAt:t0,visits:0}))}
 /* placeholders live only on screen until you change something; then the whole list is saved */
@@ -244,10 +244,16 @@ function jessePatch(){try{const K=LS+'.patch.jesse1';if(localStorage.getItem(K))
   const t=tabs.find(t=>t.name==='Jessie Duquette'||t.name==='Jesse Duquette');
   if(t){t.name='Jesse Duquette';if(!linksOf(t).length){t.url='https://www.instagram.com/misterjesseduquette';t.links=[t.url]}}
   if(!isPH&&tabs.length){if(t)localSave();localStorage.setItem(K,'1')}}catch{}}
+function rmEnvPatch(){try{const K=LS+'.patch.rm-env1';if(localStorage.getItem(K))return;const n=tabs.length;
+  tabs=tabs.filter(t=>!(t.name==='ENVIRONMENT'&&!linksOf(t).length));
+  if(!isPH&&tabs.length){if(tabs.length!==n)localSave();localStorage.setItem(K,'1')}}catch{}}
+function toXPatch(){try{const K=LS+'.patch.tox1';if(localStorage.getItem(K))return;let c=0;
+  tabs.forEach(t=>{if(!linksOf(t).length&&t.name!=='x'){t.name='x';c++}});
+  if(!isPH&&tabs.length){if(c)localSave();localStorage.setItem(K,'1')}}catch{}}
 function rmPatch(){try{const K2=LS+'.patch.rm-mfm1';if(localStorage.getItem(K2))return;const n=tabs.length;
   tabs=tabs.filter(t=>!(t.name==='MUSIC FOR MORE'&&!linksOf(t).length));
   if(!isPH&&tabs.length){if(tabs.length!==n)localSave();localStorage.setItem(K2,'1')}}catch{}}
-function useLocal(note){if(mode==='db')return;mode='local';tabs=localLoad();applyPatches();rmPatch();jessePatch();if(!tabs.length&&!seeded){seeded=true;loadPlaceholders();applyPatches()}else{mergeDefaults();linkedTop()}$('sync').textContent=note;render()}
+function useLocal(note){if(mode==='db')return;mode='local';tabs=localLoad();applyPatches();rmPatch();rmEnvPatch();jessePatch();toXPatch();if(!tabs.length&&!seeded){seeded=true;loadPlaceholders();applyPatches()}else{mergeDefaults();linkedTop()}$('sync').textContent=note;render()}
 
 function connect(){useLocal('')}
 
@@ -326,7 +332,7 @@ new ResizeObserver(()=>{if(cols()!==lastC&&!document.querySelector('.sortable-ch
 setInterval(()=>{if(!$('menu').classList.contains('on'))render()},60000);
 render();connect();
 /* if a newer version has been pushed, load it instead of an old saved copy */
-const TABSAVE_VERSION='2026-12-18h';
+const TABSAVE_VERSION='2026-12-18j';
 try{const base=location.href.split('#')[0].split('?')[0];
   fetch(base+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
     const m=t.match(/const TABSAVE_VERSION='([^']+)'/);
