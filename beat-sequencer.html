@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#d9d6d0,#121212);--rack:#2a2b2e;--rack2:#1f2022;--ink:light-dark(#1b1b1b,#ececec);--pnl:#e8e6e1;--red:#ff3b2f;--amber:#ffb000;--off:#3a3c40;--off2:#45474c}
+:root{color-scheme:light dark;--bg:transparent;--rack:#2a2b2e;--rack2:#1f2022;--ink:light-dark(#1b1b1b,#ececec);--pnl:#e8e6e1;--red:#ff3b2f;--amber:#ffb000;--off:#3a3c40;--off2:#45474c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{padding-left:66px;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -21,7 +21,7 @@ button,input{font:inherit}
 header{max-width:1240px;margin:0 auto;padding:24px 16px 8px}
 h1{font:700 clamp(32px,5vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:0}
 header p{margin:6px 0 0;max-width:62ch;opacity:.8}
-.rack{max-width:1240px;margin:16px auto 32px;padding:0 16px}
+.rack{max-width:1240px;margin:8px auto 16px;padding:0 16px}
 .unit{background:linear-gradient(#323337,var(--rack) 40%,var(--rack2));border-radius:6px;box-shadow:0 1px 0 #555 inset,0 12px 30px #0006;color:#ddd;position:relative;padding:18px 34px}
 .unit::before,.unit::after{content:"";position:absolute;top:0;bottom:0;width:22px;background:repeating-linear-gradient(#3c3d41 0 2px,#2c2d30 2px 4px);border-radius:6px 0 0 6px}
 .unit::before{left:0}.unit::after{right:0;border-radius:0 6px 6px 0}
@@ -31,10 +31,6 @@ header p{margin:6px 0 0;max-width:62ch;opacity:.8}
 .brand b{font:700 26px/1 "Barlow Condensed";letter-spacing:.02em;color:#fff}
 .brand span{font-size:13px;color:#999}
 </style>
-<header>
-  <h1>Beat sequencer</h1>
-  <p>Punch in the squares where you want each drum to hit. Press Play, or hit the space bar: it starts from step 1 and stops on the next press. Loop on repeats all 32 steps (two bars) forever; loop off plays them once and stops.</p>
-</header>
 <main class="rack">
 <div class="unit">
 <i class="screw t"></i><i class="screw b"></i><i class="screw r t"></i><i class="screw r b"></i>
