@@ -1243,7 +1243,7 @@ $("expBtn").onclick = async () => {
         zip.folder(o.folder || "cropped").file(o.name, await renderCrop(o.im, o.rect));
       }
       btn.textContent = "Zipping…";
-      await save(`focal-crops-${new Date().toISOString().slice(0,10)}.zip`, await zip.generateAsync({ type:"blob" }));
+      await save(`cropfit-${new Date().toISOString().slice(0,10)}.zip`, await zip.generateAsync({ type:"blob" }));
     }
     if (selecting){ selecting = false; S.outs.forEach(o => o.picked = false); }
   } finally { renderOuts(); }
