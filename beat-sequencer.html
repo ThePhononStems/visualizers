@@ -123,6 +123,7 @@ select{min-height:44px;background:#3a3c40;color:#eee;border:1px solid #111;borde
 .step[data-l="4"]{background:radial-gradient(#ffd0c8,#ff5a3c 55%,#d42a18)}
 #selTool[aria-pressed=true] .led{background:#2ec4c4;box-shadow:0 0 8px #2ec4c4}
 .grid.selmode .step{cursor:crosshair}
+.marq.rm{border-color:var(--amber);background:#ffb00022}
 .marq{position:absolute;border:1px solid #2ec4c4;background:#2ec4c422;pointer-events:none;z-index:5}
 .ramp{position:sticky;bottom:8px;z-index:6;box-shadow:0 -8px 24px #000a;margin-top:14px;padding:12px;border:1px solid #2ec4c4;border-radius:4px;background:#1c1d1f;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .ramp[hidden]{display:none}
@@ -217,7 +218,7 @@ select{min-height:44px;background:#3a3c40;color:#eee;border:1px solid #111;borde
   <div class="cards" id="cards"></div>
   <p class="empty" id="libEmpty">No saved patterns yet. Build a beat, give it a name and press Save.</p>
 </section>
-<p style="font-size:13px;opacity:.75;margin-top:14px">Load your own hit into any row with its Load button, or drag a .wav, .aif or .mp3 file onto the row. × goes back to the built-in sound. Right-click a square to make that one hit softer (full, medium, soft, then back to full). Shift+click a square to make it a double hit, played twice as fast; Shift+click again to make it single. To shape volume or reverb over several hits, press V (or turn on Select, or hold Option) and drag a box around the squares, then drag the round handles in the panel up or down (or draw across its bars). Esc clears the selection. ⌘C copies the selected squares; ⌘V (or Paste) then click a square pastes them starting there. Click a drum's name to audition it. M mutes a row, S solos it. Your current pattern, saved patterns and loaded samples are kept in this browser between visits. Saved patterns keep hits, levels, reverb, tempo and swing. Download saves a pattern as a file (with the samples currently loaded); Open pattern file brings it back, here or on another computer.</p>
+<p style="font-size:13px;opacity:.75;margin-top:14px">Load your own hit into any row with its Load button, or drag a .wav, .aif or .mp3 file onto the row. × goes back to the built-in sound. Right-click a square to make that one hit softer (full, medium, soft, then back to full). Shift+click a square to make it a double hit, played twice as fast; Shift+click again to make it single. To shape volume or reverb over several hits, press V (or turn on Select, or hold Option) and drag a box around the squares, then drag the round handles in the panel up or down (or draw across its bars). Click or drag over squares that are already selected to deselect them. Esc clears the selection. ⌘C copies the selected squares; ⌘V (or Paste) then click a square pastes them starting there. Click a drum's name to audition it. M mutes a row, S solos it. Your current pattern, saved patterns and loaded samples are kept in this browser between visits. Saved patterns keep hits, levels, reverb, tempo and swing. Download saves a pattern as a file (with the samples currently loaded); Open pattern file brings it back, here or on another computer.</p>
 </main>
 
 <style>
@@ -502,15 +503,24 @@ let selMode=false,marq=null;
 const unit=document.querySelector('.unit'),box=$('marq');
 const stepEl=(id,k)=>grid.querySelector(`.row[data-i="${id}"] .step[data-k="${k}"]`);
 function markSel(){if(!grid)return;grid.querySelectorAll('.step.sel').forEach(e=>e.classList.remove('sel'));(SEL||[]).forEach(s=>stepEl(s.id,s.k)?.classList.add('sel'));if(SEL&&SEL.length&&!$('ramp').hidden)drawLane()}
-function startSel(e){e.preventDefault();marq={x:e.clientX,y:e.clientY};box.hidden=false;moveSel(e)}
+let selRemove=false,prevSel=new Set();
+function startSel(e){
+ e.preventDefault();
+ const st=e.target.closest('.step');
+ selRemove=!!(st&&st.classList.contains('sel'));
+ prevSel=new Set([...grid.querySelectorAll('.step.sel')]);
+ box.classList.toggle('rm',selRemove);
+ marq={x:e.clientX,y:e.clientY};box.hidden=false;moveSel(e);
+}
 function moveSel(e){
  const u=unit.getBoundingClientRect(),x0=Math.min(marq.x,e.clientX),x1=Math.max(marq.x,e.clientX),y0=Math.min(marq.y,e.clientY),y1=Math.max(marq.y,e.clientY);
  Object.assign(box.style,{left:x0-u.left+'px',top:y0-u.top+'px',width:x1-x0+'px',height:y1-y0+'px'});
- grid.querySelectorAll('.step').forEach(el=>{const r=el.getBoundingClientRect();el.classList.toggle('sel',r.right>=x0&&r.left<=x1&&r.bottom>=y0&&r.top<=y1)});
+ grid.querySelectorAll('.step').forEach(el=>{const r=el.getBoundingClientRect(),inBox=r.right>=x0&&r.left<=x1&&r.bottom>=y0&&r.top<=y1;el.classList.toggle('sel',selRemove?(prevSel.has(el)&&!inBox):inBox)});
 }
 function endSel(){
  marq=null;box.hidden=true;
  SEL=[...grid.querySelectorAll('.step.sel')].map(el=>({id:el.closest('.row').dataset.i,k:+el.dataset.k}));
+ if(!SEL.length){clearSel();return}
  initHandles();showRamp();syncTools();
 }
 function clearSel(){SEL=[];markSel();$('ramp').hidden=true;syncTools()}
