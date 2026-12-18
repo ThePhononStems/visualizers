@@ -20,12 +20,12 @@ body{
 /* ============================================================
    The photo sequences are no longer listed in this file.
    Add or remove photos by editing:
-     BLENDGEN PROJECTORS/BLENDGEN/list.txt    (one filename per line, Layer A)
-     BLENDGEN PROJECTORS/IMAGE/list.txt   (one filename per line, Layer B)
-     BLENDGEN PROJECTORS/MIXER/list.txt   (optional, one filename per line, Layer C)
+     BLENDGEN PROJECTORS/BLENDGEN/list.txt    (one filename per line, Project A)
+     BLENDGEN PROJECTORS/IMAGE/list.txt   (one filename per line, Project B)
+     BLENDGEN PROJECTORS/MIXER/list.txt   (optional, one filename per line, Project C)
    Blank lines and lines starting with # are ignored.
-   Layer C is optional -- if BLENDGEN PROJECTORS/MIXER/list.txt doesn't exist,
-   the page still works fine with just Layer A and Layer B.
+   Project C is optional -- if BLENDGEN PROJECTORS/MIXER/list.txt doesn't exist,
+   the page still works fine with just Project A and Project B.
    ============================================================ */
 </style>
 </head>
@@ -53,7 +53,7 @@ body{
   <div class="controls urlRow">
     <label class="ctrlLabel toggleLabel layerToggle">
       <input type="checkbox" id="layerAToggle" checked>
-      Layer A
+      Project A
     </label>
     <input type="text" id="urlInputA" class="urlInput" placeholder="paste flickr album URL">
     <button id="urlLoadA" class="btn btnSmall">Load</button>
@@ -67,7 +67,7 @@ body{
   <div class="controls urlRow">
     <label class="ctrlLabel toggleLabel layerToggle">
       <input type="checkbox" id="layerBToggle" checked>
-      Layer B
+      Project B
     </label>
     <input type="text" id="urlInputB" class="urlInput" placeholder="paste flickr album URL">
     <button id="urlLoadB" class="btn btnSmall">Load</button>
@@ -81,7 +81,7 @@ body{
   <div class="controls urlRow">
     <label class="ctrlLabel toggleLabel layerToggle" id="layerCLabel">
       <input type="checkbox" id="layerCToggle" checked>
-      Layer C
+      Project C
     </label>
     <input type="text" id="urlInputC" class="urlInput" placeholder="paste flickr album URL">
     <button id="urlLoadC" class="btn btnSmall">Load</button>
@@ -160,7 +160,7 @@ body{
   <div class="keyLegend">
     <span class="keyBlue">I</span> to capture
     &nbsp;·&nbsp; <strong>1</strong>, <strong>2</strong>, <strong>3</strong> select the layers
-    &nbsp;·&nbsp; <strong>F</strong> turns the layer on/off
+    &nbsp;·&nbsp; <strong>F</strong> turns the project on/off
     &nbsp;·&nbsp; <strong>P</strong> pauses the slideshow
     &nbsp;·&nbsp; <strong>J</strong> previous image
     &nbsp;·&nbsp; <strong>L</strong> next image
@@ -171,8 +171,8 @@ body{
 <!-- Help pop-out: what you can load into a layer -->
 <div id="helpModal">
   <div class="helpCard">
-    <h3>What can I load into a layer?</h3>
-    <p>This projector needs images to blend. For each layer you can load:</p>
+    <h3>What can I load into a project?</h3>
+    <p>This projector needs images to blend. For each project you can load:</p>
     <ul>
       <li>A <strong>Flickr album URL</strong> — e.g. <code>flickr.com/photos/name/albums/123</code> (album pages only, not single-photo pages).</li>
       <li><strong>Any direct image URL</strong> — a link ending in an image file, e.g. <code>https://example.com/photo.jpg</code>.</li>
@@ -1094,7 +1094,7 @@ document.getElementById("shareLinkBtn").addEventListener("click", function(){
   const qs = params.toString();
   const link = qs ? base + "?" + qs : base;
   if (!qs) {
-    alert("None of the Layer boxes have an album URL loaded right now -- nothing to share beyond the default page.");
+    alert("None of the Project boxes have an album URL loaded right now -- nothing to share beyond the default page.");
     return;
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1289,7 +1289,7 @@ Promise.all([
   const listA = results[0];
   const listB = results[1];
   if (listA.length === 0 || listB.length === 0) {
-    stage.innerHTML = '<div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:20px; text-align:center; color:#9a9a9a; font-size:13px;">Layer A or Layer B returned no photos. Check the manifest file or Flickr album/API key configuration.</div>';
+    stage.innerHTML = '<div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:20px; text-align:center; color:#9a9a9a; font-size:13px;">Project A or Project B returned no photos. Check the manifest file or Flickr album/API key configuration.</div>';
     return;
   }
   cyclerA = makeCycler("imgA", listA);
@@ -1299,7 +1299,7 @@ Promise.all([
   startCurrentMode();
   scheduleAnalysis();
 }).catch(function(err){
-  stage.innerHTML = '<div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:20px; text-align:center; color:#9a9a9a; font-size:13px;">Could not load Layer A or Layer B: ' + err.message + '. If using local folders, this page needs to run over http/https, not file://.</div>';
+  stage.innerHTML = '<div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:20px; text-align:center; color:#9a9a9a; font-size:13px;">Could not load Project A or Project B: ' + err.message + '. If using local folders, this page needs to run over http/https, not file://.</div>';
 });
 
 loadLayerSource(resolveInitialConfig("C", LAYER_SOURCES.C)).then(function(listC){
@@ -1675,7 +1675,7 @@ function downloadCaptureImage(entry){
 
 /* ============================================================
    KEYBOARD CONTROLS
-     1 / 2 / 3  select Layer A / B / C (highlights that layer)
+     1 / 2 / 3  select Project A / B / C (highlights that layer)
      F          turn the selected layer off / on
      J          previous photo in the selected layer
      L          next photo in the selected layer
@@ -1754,7 +1754,7 @@ document.getElementById("clearBtn").addEventListener("click", function(){
 });
 
 document.getElementById("resetDefaultsBtn").addEventListener("click", function(){
-  if (!confirm("This clears any Flickr album URLs you've saved for Layer A/B/C in this browser and reloads with the built-in defaults. Your captures/contact sheet are not affected. Continue?")) {
+  if (!confirm("This clears any Flickr album URLs you've saved for Project A/B/C in this browser and reloads with the built-in defaults. Your captures/contact sheet are not affected. Continue?")) {
     return;
   }
   localStorage.removeItem(URL_STORAGE_PREFIX + "A");
