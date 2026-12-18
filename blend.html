@@ -20,11 +20,11 @@ body{
 /* ============================================================
    The photo sequences are no longer listed in this file.
    Add or remove photos by editing:
-     photos/list.txt    (one filename per line, Layer A)
-     photosB/list.txt   (one filename per line, Layer B)
-     photosC/list.txt   (optional, one filename per line, Layer C)
+     BLENDGEN PROJECTORS/BLENDGEN/list.txt    (one filename per line, Layer A)
+     BLENDGEN PROJECTORS/IMAGE/list.txt   (one filename per line, Layer B)
+     BLENDGEN PROJECTORS/MIXER/list.txt   (optional, one filename per line, Layer C)
    Blank lines and lines starting with # are ignored.
-   Layer C is optional -- if photosC/list.txt doesn't exist,
+   Layer C is optional -- if BLENDGEN PROJECTORS/MIXER/list.txt doesn't exist,
    the page still works fine with just Layer A and Layer B.
    ============================================================ */
 </style>
@@ -598,9 +598,9 @@ select:disabled{
    ============================================================ */
 const FLICKR_API_KEY = "93e2c36e6750f5f66de8c917ce5b5db0";
 const LAYER_SOURCES = {
-  A: { type: "local", manifest: "photos/list.txt", folder: "photos/" },
-  B: { type: "local", manifest: "photosB/list.txt", folder: "photosB/" },
-  C: { type: "local", manifest: "photosC/list.txt", folder: "photosC/" }
+  A: { type: "local", manifest: "BLENDGEN%20PROJECTORS/BLENDGEN/list.txt", folder: "BLENDGEN%20PROJECTORS/BLENDGEN/" },
+  B: { type: "local", manifest: "BLENDGEN%20PROJECTORS/IMAGE/list.txt", folder: "BLENDGEN%20PROJECTORS/IMAGE/" },
+  C: { type: "local", manifest: "BLENDGEN%20PROJECTORS/MIXER/list.txt", folder: "BLENDGEN%20PROJECTORS/MIXER/" }
 };
 
 const INTERVAL_MS = 2000;
