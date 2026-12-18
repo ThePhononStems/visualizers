@@ -366,12 +366,18 @@ function buildRow(parent, depth){
 function layoutChecker(r){
   const cols = innerWidth < 560 ? 2 : r._cols, period = 2 * cols - 1;
   r.style.setProperty('--cols', cols);
-  [...r.children].forEach((el, i) => {
-    const k = i % period, pair = Math.floor(i / period) * 2;
-    const long = k < cols;                                   // a line of 4 (or of 3)
+  const nodes = [...r.children].filter(el => el._node);
+  const inline = [...r.children].filter(el => !el._node);   // rows opened inside the grid, under the clicked circle
+  nodes.forEach((el, i) => {
+    const k = i % period, long = k < cols;                   // a line of 4 (or of 3)
+    el._line = Math.floor(i / period) * 2 + (long ? 0 : 1);
     el.style.gridColumnStart = long ? 2 * k + 1 : 2 * (k - cols) + 2;
-    el.style.gridRow = pair + (long ? 1 : 2);
   });
+  const openLine = inline.length && r._open ? r._open._line : -1;
+  nodes.forEach(el => {                                      // lines below the open circle move down to make room
+    el.style.gridRow = el._line + 1 + (openLine >= 0 && el._line > openLine ? inline.length : 0);
+  });
+  inline.forEach((el, j) => { el.style.gridColumn = '1 / -1'; el.style.gridRow = openLine + 2 + j; });
 }
 addEventListener('resize', () => document.querySelectorAll('.row.checker').forEach(layoutChecker));
 
@@ -540,6 +546,7 @@ function markRow(depth){
 function closeBelow(depth){
   while (rows.length > depth + 1) rows.pop().remove();
   sel.length = depth;
+  if (rows[0] && rows[0]._cols) layoutChecker(rows[0]);    // close the gap in the grid
 }
 
 /* Bring a row to the top of the browser window. This also scrolls the Google Sites page itself
@@ -573,7 +580,7 @@ async function pick(e, depth, n, el){
   if (sel[depth] === n){
     n._visited = false; thaw(el);        // closing a circle returns it to colour and motion
     closeBelow(depth); markRow(depth); updateTopButton();
-    scrollToRow(rows[depth]);
+    scrollToRow(rows[depth]._cols ? el : rows[depth]);
     return;
   }
 
@@ -585,13 +592,21 @@ async function pick(e, depth, n, el){
   const next = n.children ? buildRow(n, depth + 1) : n.items ? buildGallery(n) : buildEmbed(n);
   const parts = [...next.children];
   parts.forEach(p => p.style.visibility = 'hidden');
-  main.appendChild(next);
-  rows.push(next);
+  const grid = rows[0]._cols ? rows[0] : null;   // project grid: open the new row right under the clicked circle's line
+  if (grid){
+    if (depth === 0) grid._open = el;
+    grid.appendChild(next);
+    rows.push(next);
+    layoutChecker(grid);
+  } else {
+    main.appendChild(next);
+    rows.push(next);
+  }
   updateTopButton();
 
-  // the row you clicked moves to the top and the new row opens beneath it; from the big project grid,
-  // the new row is far below, so go straight to it instead
-  scrollToRow(rows[depth].classList.contains('checker') ? next : rows[depth]);
+  // the row you clicked moves to the top and the new row opens beneath it
+  // (in the project grid: the line of the circle you clicked)
+  scrollToRow(rows[depth]._cols ? el : rows[depth]);
   await wait(SCROLL_DELAY);
   await popInSequence(parts, n.children ? STEP_MS : TILE_STEP_MS);
   busy = false;
