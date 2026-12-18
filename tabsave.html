@@ -253,7 +253,7 @@ function toXPatch(){try{const K=LS+'.patch.tox1';if(localStorage.getItem(K))retu
 function rmPatch(){try{const K2=LS+'.patch.rm-mfm1';if(localStorage.getItem(K2))return;const n=tabs.length;
   tabs=tabs.filter(t=>!(t.name==='MUSIC FOR MORE'&&!linksOf(t).length));
   if(!isPH&&tabs.length){if(tabs.length!==n)localSave();localStorage.setItem(K2,'1')}}catch{}}
-function useLocal(note){if(mode==='db')return;mode='local';tabs=localLoad();applyPatches();rmPatch();rmEnvPatch();jessePatch();toXPatch();if(!tabs.length&&!seeded){seeded=true;loadPlaceholders();applyPatches()}else{mergeDefaults();linkedTop()}$('sync').textContent=note;render()}
+function useLocal(note){if(mode==='db')return;mode='local';tabs=localLoad();applyPatches();rmPatch();rmEnvPatch();jessePatch();if(!tabs.length&&!seeded){seeded=true;loadPlaceholders();applyPatches()}else{mergeDefaults();toXPatch();linkedTop()}$('sync').textContent=note;render()}
 
 function connect(){useLocal('')}
 
@@ -332,7 +332,7 @@ new ResizeObserver(()=>{if(cols()!==lastC&&!document.querySelector('.sortable-ch
 setInterval(()=>{if(!$('menu').classList.contains('on'))render()},60000);
 render();connect();
 /* if a newer version has been pushed, load it instead of an old saved copy */
-const TABSAVE_VERSION='2026-12-18j';
+const TABSAVE_VERSION='2026-12-18k';
 try{const base=location.href.split('#')[0].split('?')[0];
   fetch(base+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
     const m=t.match(/const TABSAVE_VERSION='([^']+)'/);
