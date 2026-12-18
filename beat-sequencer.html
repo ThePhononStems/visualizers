@@ -208,15 +208,16 @@ select{min-height:44px;background:#3a3c40;color:#eee;border:1px solid #111;borde
 .card .acts .pl{background:#2ec4c4;color:#111}
 .card .acts .pl[aria-pressed=true]{background:var(--red);color:#fff}
 .card .acts .del.sure{background:#c04030;color:#fff}
+.lib.drop{outline:2px dashed #2ec4c4;outline-offset:4px}
 .lib .empty{color:#888;font-size:14px;margin:0}
 </style>
 <section class="lib" aria-labelledby="libT">
   <h2 id="libT">Saved patterns</h2>
-  <form id="saveForm"><input id="patName" placeholder="Name this pattern" maxlength="60" aria-label="Pattern name" autocomplete="off"><button class="tb go" style="background:linear-gradient(#2ec4c4,#1f9a9a);color:#111" type="submit">Save (⌘S)</button></form>
+  <form id="saveForm"><input id="patName" placeholder="Name this pattern" maxlength="60" aria-label="Pattern name" autocomplete="off"><button class="tb go" style="background:linear-gradient(#2ec4c4,#1f9a9a);color:#111" type="submit">Save (⌘S)</button><button class="tb" type="button" id="openPat">Open pattern file</button><input type="file" id="patFile" accept=".json,application/json" hidden></form>
   <div class="cards" id="cards"></div>
   <p class="empty" id="libEmpty">No saved patterns yet. Build a beat, give it a name and press Save.</p>
 </section>
-<p style="font-size:13px;opacity:.75;margin-top:14px">Load your own hit into any row with its Load button, or drag a .wav, .aif or .mp3 file onto the row. × goes back to the built-in sound. Right-click a square to make that one hit softer (full, medium, soft, then back to full). Shift+click a square to make it a double hit, played twice as fast; Shift+click again to make it single. To shape volume or reverb over several hits, press V (or turn on Select, or hold Option) and drag a box around the squares, then drag the round handles in the panel up or down (or draw across its bars). Esc clears the selection. ⌘C copies the selected squares; ⌘V (or Paste) then click a square pastes them starting there. Click a drum's name to audition it. M mutes a row, S solos it. Your current pattern, saved patterns and loaded samples are kept in this browser between visits. Saved patterns keep hits, levels, reverb, tempo and swing, but not loaded samples.</p>
+<p style="font-size:13px;opacity:.75;margin-top:14px">Load your own hit into any row with its Load button, or drag a .wav, .aif or .mp3 file onto the row. × goes back to the built-in sound. Right-click a square to make that one hit softer (full, medium, soft, then back to full). Shift+click a square to make it a double hit, played twice as fast; Shift+click again to make it single. To shape volume or reverb over several hits, press V (or turn on Select, or hold Option) and drag a box around the squares, then drag the round handles in the panel up or down (or draw across its bars). Esc clears the selection. ⌘C copies the selected squares; ⌘V (or Paste) then click a square pastes them starting there. Click a drum's name to audition it. M mutes a row, S solos it. Your current pattern, saved patterns and loaded samples are kept in this browser between visits. Saved patterns keep hits, levels, reverb, tempo and swing. Download saves a pattern as a file (with the samples currently loaded); Open pattern file brings it back, here or on another computer.</p>
 </main>
 
 <style>
@@ -402,7 +403,7 @@ async function loadSample(id,file){
  try{
   const bytes=await file.arrayBuffer();
   const buf=await ctx.decodeAudioData(bytes.slice(0));
-  samples[id]={buf,name:file.name};showSample(id);
+  samples[id]={buf,name:file.name,bytes};showSample(id);
   storePut(id,{name:file.name,bytes});
   if(!playing){try{await ctx.resume()}catch(e){}hit(id,ctx.currentTime)}
  }catch(e){
@@ -418,7 +419,7 @@ function unloadSample(id){delete samples[id];showSample(id);storePut(id,null)}
   const found=all.filter(([,v])=>v&&v.bytes);
   if(!found.length)return;
   ensure();
-  for(const [id,v] of found){try{samples[id]={buf:await ctx.decodeAudioData(v.bytes.slice(0)),name:v.name};showSample(id)}catch(e){}}
+  for(const [id,v] of found){try{samples[id]={buf:await ctx.decodeAudioData(v.bytes.slice(0)),name:v.name,bytes:v.bytes};showSample(id)}catch(e){}}
  }catch(e){}
 })();
 
@@ -690,7 +691,7 @@ function renderLib(){
   const nm=document.createElement('div');nm.className='nm';nm.textContent=p.name;
   const meta=document.createElement('div');meta.className='meta';meta.textContent=`${p.data.bpm} BPM · saved ${ago(p.saved)}`;
   const acts=document.createElement('div');acts.className='acts';
-  acts.innerHTML='<button class="pl" data-a="play" aria-pressed="false">▶ Play</button><button data-a="load">Load</button><button data-a="update">Update</button><button class="del" data-a="del">Delete</button>';
+  acts.innerHTML='<button class="pl" data-a="play" aria-pressed="false">▶ Play</button><button data-a="load">Load</button><button data-a="update">Update</button><button data-a="dl" title="Save this pattern (and the loaded samples) as a file">Download</button><button class="del" data-a="del">Delete</button>';
   acts.querySelector('.pl').setAttribute('aria-label','Play '+p.name);
   if(p.id===curId&&playing){const b=acts.querySelector('.pl');b.textContent='■ Stop';b.setAttribute('aria-pressed','true')}
   el.append(cv,nm,meta,acts);box.appendChild(el);
@@ -703,12 +704,48 @@ $('cards').addEventListener('click',async e=>{
  if(a==='play'){if(p.id===curId&&playing){stop();return}applyPat(p.data);curId=p.id;keepLib();if(playing)stop();await play();renderLib()}
  if(a==='load'){applyPat(p.data);curId=p.id;keepLib();renderLib();toast(`Loaded “${p.name}”.`)}
  if(a==='update'){p.data=capture();p.saved=Date.now();curId=p.id;keepLib();renderLib();toast(`Updated “${p.name}” with the current grid.`)}
+ if(a==='dl'){downloadPat(p);return}
  if(a==='del'){
   if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Sure?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='Delete'}},3000);return}
   LIB=LIB.filter(x=>x!==p);if(curId===p.id)curId=null;keepLib();renderLib();toast(`Deleted “${p.name}”.`);
  }
 });
 renderLib();
+
+/* ---------- Pattern files: download and open ---------- */
+function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+function unb64(t){const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer}
+async function saveOut(filename,data){
+ const inClaude=!!(window.claude&&window.claude.use);
+ if(inClaude){const dl=await window.claude.use('downloads').catch(()=>null);if(!dl)throw{code:'unavailable'};await dl.save({filename,data});return}
+ const blob=data instanceof Blob?data:new Blob([data]);
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
+}
+async function downloadPat(p){
+ const smp={};for(const i of INST){const x=samples[i.id];if(x&&x.bytes)smp[i.id]={name:x.name,b64:b64(x.bytes)}}
+ const file={app:'swt-rd16',version:1,name:p.name,saved:p.saved,data:p.data,samples:smp};
+ const safe=(p.name.replace(/[^\p{L}\p{N} _.-]+/gu,' ').replace(/\s+/g,' ').trim()||'pattern').slice(0,60);
+ const n=Object.keys(smp).length;
+ try{await saveOut(safe+'.json',JSON.stringify(file));toast(`Saved “${p.name}” as ${safe}.json${n?` with ${n} sample${n>1?'s':''}`:''}.`)}
+ catch(e){const c=e&&e.code;toast(c==='declined'?'Save cancelled.':c==='unavailable'?'Saving files isn’t available in this view.':'Couldn’t save the file'+(c?` (${c})`:'')+'.')}
+}
+async function openPatFile(f){
+ let o;try{o=JSON.parse(await f.text())}catch(e){toast('That file isn’t a pattern file.');return}
+ if(!o||o.app!=='swt-rd16'||!o.data||!o.data.pat){toast('That file isn’t a beat sequencer pattern.');return}
+ const name=String(o.name||f.name.replace(/\.json$/i,'')).slice(0,60);
+ const p={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,saved:Date.now(),data:o.data};
+ LIB.unshift(p);curId=p.id;keepLib();applyPat(p.data);renderLib();
+ let n=0;
+ if(o.samples){ensure();for(const id in o.samples){if(!INST.some(i=>i.id===id))continue;const x=o.samples[id];
+  try{const bytes=unb64(x.b64);const buf=await ctx.decodeAudioData(bytes.slice(0));samples[id]={buf,name:String(x.name||'sample'),bytes};showSample(id);storePut(id,{name:samples[id].name,bytes});n++}catch(e){}}}
+ toast(`Opened “${name}”${n?` with ${n} sample${n>1?'s':''}`:''}.`);
+}
+$('openPat').addEventListener('click',()=>{$('patFile').value='';$('patFile').click()});
+$('patFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)openPatFile(f)});
+{const lib=document.querySelector('.lib');
+ lib.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();e.stopPropagation();lib.classList.add('drop')}});
+ lib.addEventListener('dragleave',e=>{if(!lib.contains(e.relatedTarget))lib.classList.remove('drop')});
+ lib.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();lib.classList.remove('drop');const f=e.dataTransfer.files[0];if(f)openPatFile(f)});}
 
 /* ---------- Export ---------- */
 let expX=1,expF='wav',exporting=false;
