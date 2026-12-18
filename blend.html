@@ -1664,20 +1664,37 @@ function downloadCaptureImage(entry){
       finalCanvas = filtered;
     }
 
-    finalCanvas.toBlob(function(blob){
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      const stamp = entry.time.replace(/[:.]/g, "-");
-      const names = entry.sources.map(baseName).join("_");
-      link.href = url;
-      link.download = "blend_" + names + "_" + entry.blend + "_" + stamp + ".png";
-      link.click();
-      URL.revokeObjectURL(url);
-    }, "image/png");
+    try {
+      finalCanvas.toBlob(function(blob){
+        if (!blob) { downloadFailed("the image could not be rendered (it may be too large)"); return; }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        const stamp = entry.time.replace(/[:.]/g, "-");
+        const names = entry.sources.map(baseName).join("_").slice(0, 120);
+        link.href = url;
+        link.download = "blend_" + names + "_" + entry.blend + "_" + stamp + ".png";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 10000);
+      }, "image/png");
+    } catch (err) {
+      downloadFailed("the browser blocked saving it (" + err.message + ")");
+    }
+  }
+
+  function downloadFailed(why){
+    console.warn("Capture PNG not saved:", why, entry.sources);
+    if (!window.__pngFailAlerted) {
+      window.__pngFailAlerted = true;
+      alert("Some capture images could not be saved as PNG: " + why + ".\n\nThe JSON log and contact sheet are unaffected.");
+    }
   }
 
   imgs.forEach(function(im, i){
+    im.crossOrigin = "anonymous";   // needed so Flickr photos can be drawn to a canvas and saved
     im.onload = function(){ loaded++; if (loaded === imgs.length) onAllLoaded(); };
+    im.onerror = function(){ downloadFailed("a source photo would not load for export"); };
     im.src = entry.sources[i];
   });
 }
@@ -1749,10 +1766,12 @@ document.getElementById("downloadBtn").addEventListener("click", function(){
   a.href = url;
   a.download = "blend-captures.json";
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 10000);
 
-  captures.forEach(function(entry){
-    downloadCaptureImage(entry);
+  window.__pngFailAlerted = false;
+  /* Stagger the PNG downloads: browsers drop several simultaneous ones. */
+  captures.forEach(function(entry, i){
+    setTimeout(function(){ downloadCaptureImage(entry); }, 700 * (i + 1));
   });
 });
 
