@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UPTOPIA - tab keeper</title>
+<title>UPTOP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -40,7 +40,7 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1.05;lett
 <header class="rail">
   <div class="wrap">
     <div>
-      <h1>UPTOPIA <span class="kicker">- tab keeper</span></h1>
+      <h1>UPTOP</h1>
       <div class="counts" id="counts"></div>
       <div class="sync" id="sync"></div>
     </div>
@@ -90,7 +90,7 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1.05;lett
 .legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 </style>
 <footer class="how"><div class="wrap">
-  <h3>Using UPTOPIA</h3>
+  <h3>Using UPTOP</h3>
   <ul>
     <li>Click a tab to open that account in a new window.</li>
     <li>Drag tabs around to set your priorities. The ones you care about rise to the top, the rest sink.</li>
@@ -319,7 +319,7 @@ new ResizeObserver(()=>{if(cols()!==lastC&&!document.querySelector('.sortable-ch
 setInterval(()=>{if(!$('menu').classList.contains('on'))render()},60000);
 render();connect();
 /* if a newer version has been pushed, load it instead of an old saved copy */
-const TABSAVE_VERSION='2026-12-17b';
+const TABSAVE_VERSION='2026-12-18a';
 try{const base=location.href.split('#')[0].split('?')[0];
   fetch(base+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
     const m=t.match(/const TABSAVE_VERSION='([^']+)'/);
