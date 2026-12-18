@@ -35,6 +35,24 @@ header p{margin:6px 0 0;max-width:62ch;opacity:.8}
 <div class="unit">
 <i class="screw t"></i><i class="screw b"></i><i class="screw r t"></i><i class="screw r b"></i>
 <div class="brand"><b>SWT RD-16</b><span>32-step drum computer</span></div>
+<style>
+.slots{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:14px}
+.slots>span{font:700 16px/1 "Barlow Condensed";color:#aaa;margin-right:4px}
+.slot{width:52px;height:48px;border-radius:5px;border:1px solid #111;background:#2b2c30;color:#666;font:700 22px/1 "Barlow Condensed";cursor:pointer;position:relative;padding:0;border-style:dashed;border-color:#555}
+.slot.f{background:linear-gradient(#55575c,#3a3c40);color:#eee;border-style:solid;border-color:#111}
+.slot.f::after{content:"";position:absolute;left:8px;right:8px;bottom:6px;height:3px;border-radius:2px;background:#ff3b2f99}
+.slot.on{background:#2ec4c4;color:#111}.slot.on::after{background:#11111166}
+.slot.q{background:var(--amber);color:#111;animation:blink .5s steps(2,start) infinite}
+@keyframes blink{to{opacity:.45}}
+.slots.saving .slot{outline:2px solid var(--amber);outline-offset:2px}
+.slot:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.slots small{font-size:13px;color:#888;margin-left:6px}
+#rec .led{background:#511}
+#rec.arm .led{background:var(--red);animation:blink .5s steps(2,start) infinite}
+#rec.on{background:linear-gradient(#a8241b,#6e140f);color:#fff}#rec.on .led{background:#fff;box-shadow:0 0 8px #fff}
+#tRec{color:#ff5a4c}#tRec.on{background:var(--red);color:#fff}#tRec.arm{animation:blink .5s steps(2,start) infinite}
+</style>
+<div class="slots" id="slots" role="group" aria-label="Presets"><span>Presets</span></div>
 
 <style>
 .transport{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
@@ -57,6 +75,7 @@ select{min-height:44px;background:#3a3c40;color:#eee;border:1px solid #111;borde
 </style>
 <div class="transport">
   <button class="tb" id="play" aria-pressed="false"><i class="led"></i><span>Play</span></button>
+  <button class="tb" id="rec" title="Record what you play (R)"><i class="led"></i><span>Rec</span></button>
   <button class="tb" id="loop" aria-pressed="true"><i class="led"></i>Loop</button>
   <button class="tb" id="selTool" aria-pressed="false" title="Select (V): draw a box around steps (or hold Option and click or drag)"><i class="led"></i>Select</button>
   <label class="lcd">BPM <input id="bpm" type="number" min="40" max="240" value="100"><small>tempo</small></label>
@@ -64,14 +83,6 @@ select{min-height:44px;background:#3a3c40;color:#eee;border:1px solid #111;borde
   <label class="ctl">Master <input id="master" type="range" min="0" max="100" value="80"></label>
   <span class="kb" id="kb" role="status">Click the rack to use the space bar</span>
   <span class="sep"></span>
-  <select id="preset" aria-label="Pattern presets">
-    <option value="">Load a pattern…</option>
-    <option value="rock">Basic rock</option>
-    <option value="four">Four on the floor</option>
-    <option value="funk">Funk</option>
-    <option value="hiphop">Boom bap</option>
-    <option value="fill">Rock + tom fill</option>
-  </select>
   <button class="tb" id="undo" title="Undo (Ctrl+Z or ⌘Z)" disabled>Undo</button>
   <button class="tb" id="redo" title="Redo (Shift+Ctrl+Z or Shift+⌘Z)" disabled>Redo</button>
   <button class="tb" id="pasteBtn" title="Paste copied steps (Ctrl+V or ⌘V), then click where they start" disabled>Paste</button>
@@ -214,11 +225,11 @@ select{min-height:44px;background:#3a3c40;color:#eee;border:1px solid #111;borde
 </style>
 <section class="lib" aria-labelledby="libT">
   <h2 id="libT">Saved patterns</h2>
-  <form id="saveForm"><input id="patName" placeholder="Name this pattern" maxlength="60" aria-label="Pattern name" autocomplete="off"><button class="tb go" style="background:linear-gradient(#2ec4c4,#1f9a9a);color:#111" type="submit">Save (⌘S)</button><button class="tb" type="button" id="openPat">Open pattern file</button><input type="file" id="patFile" accept=".json,application/json" hidden></form>
+  <form id="saveForm"><input id="patName" placeholder="Name this pattern" maxlength="60" aria-label="Pattern name" autocomplete="off"><button class="tb go" style="background:linear-gradient(#2ec4c4,#1f9a9a);color:#111" type="submit">Save (⌘S)</button><button class="tb" type="button" id="savePreset" title="Store the current grid in one of the 8 presets">Save preset</button><button class="tb" type="button" id="openPat">Open pattern file</button><input type="file" id="patFile" accept=".json,application/json" hidden></form>
   <div class="cards" id="cards"></div>
   <p class="empty" id="libEmpty">No saved patterns yet. Build a beat, give it a name and press Save.</p>
 </section>
-<p style="font-size:13px;opacity:.75;margin-top:14px">Load your own hit into any row with its Load button, or drag a .wav, .aif or .mp3 file onto the row. × goes back to the built-in sound. Right-click a square to make that one hit softer (full, medium, soft, then back to full). Shift+click a square to make it a double hit, played twice as fast; Shift+click again to make it single. To shape volume or reverb over several hits, press V (or turn on Select, or hold Option) and drag a box around the squares, then drag the round handles in the panel up or down (or draw across its bars). Click or drag over squares that are already selected to deselect them. Esc clears the selection. ⌘C copies the selected squares; ⌘V (or Paste) then click a square pastes them starting there. Click a drum's name to audition it. M mutes a row, S solos it. Your current pattern, saved patterns and loaded samples are kept in this browser between visits. Saved patterns keep hits, levels, reverb, tempo and swing. Download saves a pattern as a file (with the samples currently loaded); Open pattern file brings it back, here or on another computer.</p>
+<p style="font-size:13px;opacity:.75;margin-top:14px">Load your own hit into any row with its Load button, or drag a .wav, .aif or .mp3 file onto the row. × goes back to the built-in sound. Right-click a square to make that one hit softer (full, medium, soft, then back to full). Shift+click a square to make it a double hit, played twice as fast; Shift+click again to make it single. To shape volume or reverb over several hits, press V (or turn on Select, or hold Option) and drag a box around the squares, then drag the round handles in the panel up or down (or draw across its bars). Click or drag over squares that are already selected to deselect them. Esc clears the selection. ⌘C copies the selected squares; ⌘V (or Paste) then click a square pastes them starting there. Presets 1–8: Save preset then click a number (or Shift+click it) to store the grid; click a number or press its key to switch, and while playing the switch waits for the end of the 32 steps. Rec (R) records what you play until you stop. Click a drum's name to audition it. M mutes a row, S solos it. Your current pattern, saved patterns and loaded samples are kept in this browser between visits. Saved patterns keep hits, levels, reverb, tempo and swing. Download saves a pattern as a file (with the samples currently loaded and your 8 presets); Open pattern file brings it back, here or on another computer.</p>
 </main>
 
 <style>
@@ -236,6 +247,7 @@ select{min-height:44px;background:#3a3c40;color:#eee;border:1px solid #111;borde
 </style>
 <nav class="tools" id="tools" aria-label="Tools">
  <button id="tPlay" aria-pressed="false" title="Play / Stop (space bar)" aria-label="Play or stop"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg></button>
+ <button id="tRec" title="Record (R)" aria-label="Record"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/></svg></button>
  <hr>
  <button id="tDraw" aria-pressed="true" title="Draw (B): click squares to add or remove hits" aria-label="Draw tool"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></button>
  <button id="tSel" aria-pressed="false" title="Select (V): drag a box around squares (or Option+click / Option+drag in any tool)" aria-label="Select tool"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="3 3"/></svg></button>
@@ -266,6 +278,19 @@ select{min-height:44px;background:#3a3c40;color:#eee;border:1px solid #111;borde
 .dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 .dlg .go{background:linear-gradient(#2ec4c4,#1f9a9a);color:#111;border-color:#0d5c5c}
 </style>
+<div class="back" id="recBack" hidden>
+ <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="recT">
+  <h2 id="recT">Save recording</h2>
+  <p id="recInfo" style="margin:0;color:#ccc;font-size:15px"></p>
+  <h3>Format</h3>
+  <div class="seg two" id="recFmt">
+   <button data-f="wav" aria-pressed="true">WAV<small id="recWavNote">full quality</small></button>
+   <button data-f="mp3" aria-pressed="false">MP3<small>320 kbps, smaller</small></button>
+  </div>
+  <p class="msg" id="recMsg" role="status"></p>
+  <div class="acts"><button class="tb" id="recDiscard">Discard</button><button class="tb" id="recClose">Done</button><button class="tb go" id="recGo">Save</button></div>
+ </div>
+</div>
 <div class="back" id="expBack" hidden>
  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="expT">
   <h2 id="expT">Export beat</h2>
@@ -382,8 +407,8 @@ const VOICE={
  cym(t,v){VOICE.metal(t,v*0.45,1.6,4500)}
 };
 function audible(id){const anySolo=INST.some(i=>state.solo[i.id]);return anySolo?!!state.solo[id]:!state.mute[id]}
-function hit(id,t,vel=1,send=0){
- const v=Math.max(0.0001,state.vol[id]/100*vel),s=samples[id],realOut=out;
+function hit(id,t,vel=1,send=0,volOv){
+ const v=Math.max(0.0001,(volOv??state.vol[id])/100*vel),s=samples[id],realOut=out;
  if(send>0&&revIn){const bus=ctx.createGain();bus.connect(realOut);const sg=ctx.createGain();sg.gain.value=send*1.6;bus.connect(sg);sg.connect(revIn);out=bus}
  try{
   if(s){const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=s.buf;g.gain.value=v;src.connect(g).connect(out);src.start(t);return}
@@ -430,9 +455,10 @@ const stepDur=()=>60/state.bpm/4;
 function schedule(){
  while(nextT<ctx.currentTime+0.12){
   if(stopAt!==null)break;
+  if(cur===0)atLoopTop(nextT);
   const swingOff=(cur%2)?stepDur()*state.swing/100*0.5:0;
   const t=nextT+swingOff;
-  INST.forEach(i=>{if(state.pat[i.id][cur]&&audible(i.id)){const v=vel(state.pat[i.id][cur]),rv=+state.rev[i.id][cur]||0;hit(i.id,t,v,rv);if(state.dbl[i.id][cur])hit(i.id,t+stepDur()/2,v,rv)}});
+  INST.forEach(i=>{if(state.pat[i.id][cur]&&audible(i.id)){const v=vel(state.pat[i.id][cur]),rv=+state.rev[i.id][cur]||0;play1(i.id,t,v,rv);if(state.dbl[i.id][cur])play1(i.id,t+stepDur()/2,v,rv)}});
   queue.push({k:cur,t});
   nextT+=stepDur();
   cur++;
@@ -460,8 +486,11 @@ async function play(){
  $('play').setAttribute('aria-pressed','true');$('play').querySelector('span').textContent='Stop';syncTools();if(typeof renderLib==='function')try{renderLib()}catch(e){}
 }
 function stop(){
+ if(typeof recArmed!=='undefined')try{endRec()}catch(e){}
+ queuedSlot=null;
  playing=false;clearInterval(timer);cancelAnimationFrame(raf);queue=[];stopAt=null;light(null);
  $('play').setAttribute('aria-pressed','false');$('play').querySelector('span').textContent='Play';syncTools();try{renderLib()}catch(e){}
+ try{drawSlots()}catch(e){}
 }
 
 /* ---------- Events ---------- */
@@ -471,7 +500,6 @@ $('bpm').addEventListener('change',e=>{state.bpm=Math.min(240,Math.max(40,+e.tar
 $('swing').addEventListener('input',e=>{state.swing=+e.target.value;save()});
 $('master').addEventListener('input',e=>{state.master=+e.target.value;if(out)out.gain.value=state.master/100;save()});
 $('clear').addEventListener('click',()=>{remember();state.pat=blank();state.dbl=blank();state.rev=blank();render();save()});
-$('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;remember();state.pat={...blank(),...JSON.parse(JSON.stringify(p))};state.dbl=blank();state.rev=blank();e.target.value='';render();save()});
 
 let painting=null;
 grid.addEventListener('pointerdown',e=>{
@@ -647,8 +675,8 @@ addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.
 
 addEventListener('keydown',e=>{
  const typing=e.target.tagName==='TEXTAREA'||(e.target.tagName==='INPUT'&&/text|search/.test(e.target.type));
- if(e.code==='Space'&&!typing&&$('expBack').hidden){e.preventDefault();e.stopPropagation();if(!e.repeat){playing?stop():play()}}
- if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&!typing&&$('expBack').hidden&&!e.repeat){const kk=e.key.toLowerCase();if(kk==='v'){e.preventDefault();if(pasting)endPaste();setSelMode(!selMode)}else if(kk==='b'){e.preventDefault();if(pasting)endPaste();setSelMode(false)}}
+ if(e.code==='Space'&&!typing&&$('expBack').hidden&&$('recBack').hidden){e.preventDefault();e.stopPropagation();if(!e.repeat){playing?stop():play()}}
+ if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&!typing&&$('expBack').hidden&&$('recBack').hidden&&!e.repeat){const kk=e.key.toLowerCase();if(kk==='v'){e.preventDefault();if(pasting)endPaste();setSelMode(!selMode)}else if(kk==='r'){e.preventDefault();toggleRec()}else if(/^Digit[1-8]$/.test(e.code)){e.preventDefault();slotPress(+e.code.slice(5)-1,e.shiftKey)}else if(kk==='b'){e.preventDefault();if(pasting)endPaste();setSelMode(false)}}
  if(e.key==='Escape'){if(pasting)endPaste();else if(SEL.length)clearSel();else if(playing)stop()}
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();quickSave()}
  if((e.metaKey||e.ctrlKey)&&!typing&&e.key.toLowerCase()==='c'&&SEL.length){e.preventDefault();copySel()}
@@ -722,6 +750,125 @@ $('cards').addEventListener('click',async e=>{
 });
 renderLib();
 
+/* ---------- Presets 1–8 ---------- */
+let SLOTS=Array(8).fill(null),activeSlot=null,queuedSlot=null,slotSave=false;
+try{const v=JSON.parse(localStorage.getItem('rd16-slots')||'null');if(Array.isArray(v))SLOTS=Array.from({length:8},(_,i)=>v[i]||null)}catch(e){}
+try{const a=localStorage.getItem('rd16-slot');if(a!==null&&SLOTS[+a])activeSlot=+a}catch(e){}
+function keepSlots(){try{localStorage.setItem('rd16-slots',JSON.stringify(SLOTS));activeSlot===null?localStorage.removeItem('rd16-slot'):localStorage.setItem('rd16-slot',activeSlot)}catch(e){}}
+{const box=$('slots');for(let i=0;i<8;i++){const b=document.createElement('button');b.className='slot';b.dataset.s=i;b.textContent=i+1;box.appendChild(b)}
+ const hint=document.createElement('small');hint.id='slotHint';box.appendChild(hint)}
+function drawSlots(){
+ $('slots').querySelectorAll('.slot').forEach((b,i)=>{
+  b.classList.toggle('f',!!SLOTS[i]);b.classList.toggle('on',i===activeSlot);b.classList.toggle('q',i===queuedSlot);
+  b.title=SLOTS[i]?`Preset ${i+1} (key ${i+1}). Shift+click saves over it, right-click clears it.`:`Preset ${i+1} is empty. Shift+click (or Save preset, then click) to store the current grid.`;
+  b.setAttribute('aria-label',`Preset ${i+1}${SLOTS[i]?'':' (empty)'}${i===activeSlot?', playing':''}${i===queuedSlot?', queued':''}`);
+ });
+ $('slots').classList.toggle('saving',slotSave);
+ $('slotHint').textContent=slotSave?'Click a number to store the current grid there. Esc cancels.':queuedSlot!==null?`Preset ${queuedSlot+1} starts at the top of the next loop.`:'';
+}
+function storeSlot(i){const d=capture();delete d.bpm;SLOTS[i]={data:d,saved:Date.now()};activeSlot=i;slotSave=false;keepSlots();drawSlots();toast(`Saved preset ${i+1}.`)}
+function applySlot(i,live){
+ const d=SLOTS[i]&&SLOTS[i].data;if(!d)return;
+ if(!live)remember();
+ KEYS.forEach(k=>{if(k!=='bpm'&&d[k]!==undefined)state[k]=JSON.parse(JSON.stringify(d[k]))});
+ normArr('dbl',false);normArr('rev',0);
+ if(SEL.length&&!live)clearSel();
+ render();save();activeSlot=i;keepSlots();drawSlots();
+}
+function slotPress(i,shift){
+ if(slotSave||shift){storeSlot(i);return}
+ if(!SLOTS[i]){toast(`Preset ${i+1} is empty. Press Save preset, then click ${i+1}.`);return}
+ if(playing&&state.loop){queuedSlot=queuedSlot===i?null:i;drawSlots();return}
+ applySlot(i,false);
+}
+$('slots').addEventListener('click',e=>{const b=e.target.closest('.slot');if(b)slotPress(+b.dataset.s,e.shiftKey)});
+$('slots').addEventListener('contextmenu',e=>{
+ const b=e.target.closest('.slot');if(!b)return;e.preventDefault();
+ const i=+b.dataset.s;if(!SLOTS[i])return;
+ if(b.dataset.sure){SLOTS[i]=null;if(activeSlot===i)activeSlot=null;if(queuedSlot===i)queuedSlot=null;delete b.dataset.sure;keepSlots();drawSlots();toast(`Cleared preset ${i+1}.`);return}
+ b.dataset.sure=1;toast(`Right-click preset ${i+1} again to clear it.`);setTimeout(()=>delete b.dataset.sure,3000);
+});
+$('savePreset').addEventListener('click',()=>{slotSave=!slotSave;drawSlots();if(slotSave)$('slots').scrollIntoView({block:'nearest',behavior:'smooth'})});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&slotSave){slotSave=false;drawSlots()}});
+drawSlots();
+
+/* ---------- Live recording ---------- */
+let recArmed=false,recording=false,recStart=0,recEvents=[],recTake=null,recTimer=null;
+function atLoopTop(t){
+ if(queuedSlot!==null){const q=queuedSlot;queuedSlot=null;applySlot(q,true)}
+ if(recArmed){recArmed=false;recording=true;recStart=t;recEvents=[];recUI()}
+}
+function play1(id,t,v,rv){hit(id,t,v,rv);if(recording&&t>=recStart)recEvents.push({id,t:t-recStart,v,rv,vol:state.vol[id]})}
+const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+function recUI(){
+ const r=$('rec'),t=$('tRec');
+ r.classList.toggle('arm',recArmed);r.classList.toggle('on',recording);t.classList.toggle('arm',recArmed);t.classList.toggle('on',recording);
+ r.querySelector('span').textContent=recording?'Rec '+mmss(Math.max(0,ctx.currentTime-recStart)):recArmed?'Rec (waiting for step 1)':'Rec';
+ clearInterval(recTimer);if(recording||recArmed)recTimer=setInterval(recUI,250);
+}
+async function toggleRec(){
+ if(recording){endRec();return}
+ if(recArmed){recArmed=false;recUI();return}
+ recArmed=true;recUI();
+ if(!playing)await play();
+ else toast('Recording starts at the top of the next loop.');
+}
+function endRec(){
+ if(recArmed&&!recording){recArmed=false;recUI();return}
+ if(!recording)return;
+ recording=false;const len=ctx.currentTime-recStart;recUI();
+ const ev=recEvents.filter(e=>e.t<len);recEvents=[];
+ if(len<0.5||!ev.length){toast('Nothing was recorded.');return}
+ recTake={ev,len,bpm:state.bpm};openRecDlg();
+}
+function openRecDlg(){
+ const loops=recTake.len/(N*60/recTake.bpm/4);
+ $('recInfo').textContent=`Your take is ${mmss(recTake.len)} long (about ${loops.toFixed(1)} loops of 32 steps). The ring-out of the last hits is kept at the end.`;
+ $('recWavNote').textContent=window.claude&&window.claude.use?'full quality, in a .zip':'full quality';
+ recSaved=false;recSure=false;$('recMsg').textContent='';$('recBack').hidden=false;$('recGo').focus();
+}
+let recF='wav',recBusy=false;
+$('recFmt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;recF=b.dataset.f;$('recFmt').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+let recSaved=false,recSure=false;
+$('recClose').addEventListener('click',()=>{if(recBusy)return;if(!recSaved&&!recSure){recSure=true;$('recMsg').textContent='This take isn’t saved yet. Click Done again to close without saving.';return}$('recBack').hidden=true;recTake=null});
+$('recDiscard').addEventListener('click',()=>{if(recBusy)return;recTake=null;$('recBack').hidden=true;toast('Take discarded.')});
+$('recBack').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('recClose').click()}},true);
+async function renderTake(t){
+ const sr=44100,L=Math.round(t.len*sr),tail=Math.round(2.5*sr);
+ const oc=new OfflineAudioContext(2,L+tail,sr);
+ const saved=[ctx,out,noiseBuf,revIn];
+ try{
+  ctx=oc;const comp=oc.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;
+  out=oc.createGain();out.gain.value=state.master/100;out.connect(comp);comp.connect(oc.destination);revIn=makeRev(oc,out);
+  noiseBuf=oc.createBuffer(1,sr*2,sr);const nd=noiseBuf.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  t.ev.forEach(e=>hit(e.id,e.t,e.v,e.rv,e.vol));
+ }finally{[ctx,out,noiseBuf,revIn]=saved}
+ const buf=await oc.startRendering();
+ const ch=[0,1].map(c=>buf.getChannelData(c).slice());
+ let pk=0;ch.forEach(c=>{for(let i=0;i<c.length;i++){const a=Math.abs(c[i]);if(a>pk)pk=a}});
+ if(pk>0.95){const g=0.95/pk;ch.forEach(c=>{for(let i=0;i<c.length;i++)c[i]*=g})}
+ return ch;
+}
+$('recGo').addEventListener('click',async()=>{
+ if(recBusy||!recTake)return;recBusy=true;$('recGo').disabled=true;const msg=$('recMsg');
+ try{
+  msg.textContent='Rendering your take…';
+  const ch=await renderTake(recTake);
+  const base=`live-${recTake.bpm}bpm-${mmss(recTake.len).replace(':','m')}s`;
+  const inClaude=!!(window.claude&&window.claude.use);
+  let filename,data;
+  if(recF==='wav'){const w=wavBytes(ch,44100);if(inClaude){data=zipOne(base+'.wav',w);filename=base+'-wav.zip'}else{data=new Blob([w],{type:'audio/wav'});filename=base+'.wav'}}
+  else{msg.textContent='Encoding MP3…';data=await mp3Blob(ch,44100);filename=base+'.mp3'}
+  if(inClaude)msg.textContent='Confirm the save to finish…';
+  await saveOut(filename,data);
+  recSaved=true;msg.textContent=`Saved ${filename}. You can save the other format too, or click Done.`;
+ }catch(e){
+  const c=e&&e.code;
+  msg.textContent=c==='declined'?'Save cancelled.':c==='unavailable'?'Saving files isn’t available in this view.':e&&e.message==='encoder'?'The MP3 encoder couldn’t load. Try WAV.':'Couldn’t save the take'+(c?` (${c})`:'')+'.';
+ }finally{recBusy=false;$('recGo').disabled=false}
+});
+$('rec').addEventListener('click',toggleRec);$('tRec').addEventListener('click',toggleRec);
+
 /* ---------- Pattern files: download and open ---------- */
 function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
 function unb64(t){const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer}
@@ -733,7 +880,7 @@ async function saveOut(filename,data){
 }
 async function downloadPat(p){
  const smp={};for(const i of INST){const x=samples[i.id];if(x&&x.bytes)smp[i.id]={name:x.name,b64:b64(x.bytes)}}
- const file={app:'swt-rd16',version:1,name:p.name,saved:p.saved,data:p.data,samples:smp};
+ const file={app:'swt-rd16',version:1,name:p.name,saved:p.saved,data:p.data,samples:smp,slots:SLOTS};
  const safe=(p.name.replace(/[^\p{L}\p{N} _.-]+/gu,' ').replace(/\s+/g,' ').trim()||'pattern').slice(0,60);
  const n=Object.keys(smp).length;
  try{await saveOut(safe+'.json',JSON.stringify(file));toast(`Saved “${p.name}” as ${safe}.json${n?` with ${n} sample${n>1?'s':''}`:''}.`)}
@@ -748,7 +895,8 @@ async function openPatFile(f){
  let n=0;
  if(o.samples){ensure();for(const id in o.samples){if(!INST.some(i=>i.id===id))continue;const x=o.samples[id];
   try{const bytes=unb64(x.b64);const buf=await ctx.decodeAudioData(bytes.slice(0));samples[id]={buf,name:String(x.name||'sample'),bytes};showSample(id);storePut(id,{name:samples[id].name,bytes});n++}catch(e){}}}
- toast(`Opened “${name}”${n?` with ${n} sample${n>1?'s':''}`:''}.`);
+ let ns=0;if(Array.isArray(o.slots)&&o.slots.some(x=>x&&x.data)){SLOTS=Array.from({length:8},(_,i)=>o.slots[i]&&o.slots[i].data?o.slots[i]:null);ns=SLOTS.filter(Boolean).length;activeSlot=null;keepSlots();drawSlots()}
+ toast(`Opened “${name}”${n?` with ${n} sample${n>1?'s':''}`:''}${ns?` and ${ns} preset${ns>1?'s':''}`:''}.`);
 }
 $('openPat').addEventListener('click',()=>{$('patFile').value='';$('patFile').click()});
 $('patFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)openPatFile(f)});
