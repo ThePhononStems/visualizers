@@ -81,7 +81,6 @@ select{min-height:44px;background:#3a3c40;color:#eee;border:1px solid #111;borde
   <label class="lcd">BPM <input id="bpm" type="number" min="40" max="240" value="100"><small>tempo</small></label>
   <label class="ctl">Swing <input id="swing" type="range" min="0" max="60" value="0"></label>
   <label class="ctl">Master <input id="master" type="range" min="0" max="100" value="80"></label>
-  <span class="kb" id="kb" role="status">Click the rack to use the space bar</span>
   <span class="sep"></span>
   <button class="tb" id="undo" title="Undo (Ctrl+Z or ⌘Z)" disabled>Undo</button>
   <button class="tb" id="redo" title="Redo (Shift+Ctrl+Z or Shift+⌘Z)" disabled>Redo</button>
@@ -1083,9 +1082,6 @@ $('undo').addEventListener('click',doUndo);
 $('redo').addEventListener('click',doRedo);
 btns();
 
-function kbState(){const r=document.hasFocus();$('kb').classList.toggle('ready',r);$('kb').textContent=r?'Space bar ready':'Click the rack to use the space bar'}
-addEventListener('focus',kbState);addEventListener('blur',kbState);addEventListener('pointerdown',()=>setTimeout(kbState,0),true);
-setInterval(kbState,1000);kbState();
 
 const h=window.claude?.hot;
 h?.snapshot?.(()=>state);
