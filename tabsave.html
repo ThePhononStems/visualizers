@@ -67,8 +67,12 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1.05;lett
 .main:hover .name{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 .more{position:absolute;top:24px;right:0;min-height:44px;width:34px;padding:0;border:0;background:transparent;font-size:20px;line-height:1;color:inherit}
 .dusty{filter:saturate(.35);opacity:.78}
-.tab.linked{background:linear-gradient(180deg,#2a2a2a 0%,#111 55%,#000 100%);color:#fff;border-bottom-color:#3a3a3a}
-.tab.linked .more{color:#fff}
+#list .tab{--fill:#6e1f2a;--edge:#4a121b;color:#f7eded}
+#list .tab .nolink,#list .tab .dustnote{color:rgba(255,255,255,.7)}
+#list .tab.seen{--fill:#a9b9c6;--edge:#8596a4;color:#1e2b35}
+#list .tab.seen .nolink,#list .tab.seen .dustnote{color:rgba(20,30,40,.6)}
+#list .tab.blank{--fill:#a2a5a8;--edge:#7f8387;color:#2b2f33}
+#list .tab.blank .nolink{color:rgba(30,34,38,.6)}
 .nolink{font-size:13px;color:var(--mute);margin-top:2px}
 .dustnote{font-size:13px;font-style:italic;color:var(--mute)}
 .ghost{opacity:.35}.chosen{box-shadow:0 18px 30px -12px rgba(0,0,0,.55)}
@@ -92,7 +96,7 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1.05;lett
 <footer class="how"><div class="wrap">
   <h3>Using UPTOP</h3>
   <ul>
-    <li>Click a tab to open that account in a new window.</li>
+    <li>Click a tab to open that account in a new window. Tabs are maroon until you open them, then light blue for the rest of the day; each morning they all go back to maroon.</li>
     <li>Drag tabs around to set your priorities. The ones you care about rise to the top, the rest sink.</li>
     <li>Right-click a tab (or tap ⋯) to open, edit, move it to the top, or delete it.</li>
     <li>A tab can hold several links, such as someone’s Instagram and Facebook. Put one per line when you edit it, and each shows as a small button on the tab.</li>
@@ -143,6 +147,7 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1.05;lett
 </div>
 <div class="menu" id="menu" role="menu">
   <button data-a="open" role="menuitem">Open</button>
+  <button data-a="check" role="menuitem" id="checkItem">Mark as checked</button>
   <button data-a="top" role="menuitem">Move to top</button>
   <button data-a="edit" role="menuitem">Edit…</button>
   <button data-a="del" class="del" role="menuitem">Delete</button>
@@ -169,6 +174,7 @@ function linksOf(t){return linkPairs(t).map(p=>p.u)}
 function chanName(u){let h='';try{h=new URL(u).hostname.replace(/^(www|m)\./,'')}catch{return'link'}
   const M={'instagram.com':'Instagram','facebook.com':'Facebook','fb.com':'Facebook','x.com':'X','twitter.com':'X','youtube.com':'YouTube','youtu.be':'YouTube','tiktok.com':'TikTok','threads.net':'Threads','threads.com':'Threads','bsky.app':'Bluesky','substack.com':'Substack','patreon.com':'Patreon','spotify.com':'Spotify','open.spotify.com':'Spotify','telegram.me':'Telegram','t.me':'Telegram','linkedin.com':'LinkedIn','twitch.tv':'Twitch','rumble.com':'Rumble'};
   if(M[h])return M[h];const k=Object.keys(M).find(d=>h.endsWith('.'+d));return k?M[k]:h}
+function isChecked(t){const d=new Date();d.setHours(0,0,0,0);return (t.checkedAt||0)>=d.getTime()}
 function safeUrl(u){return /^https:\/\//i.test(u||'')?u:''}
 function normUrl(s){s=(s||'').trim();if(!s)return'';if(/^http:\/\//i.test(s))s='https://'+s.slice(7);if(!/^https:\/\//i.test(s))s='https://'+s.replace(/^\/+/,'');try{const u=new URL(s);return u.hostname.includes('.')?u.href:''}catch{return''}}
 
@@ -196,7 +202,7 @@ function render(){lastC=cols();
       const idle=NOW()-(t.openedAt||t.createdAt||NOW());
       const dusty=idle>42*DAY&&NOW()-(t.createdAt||0)>42*DAY;
       let host='';try{host=new URL(url).hostname.replace(/^www\./,'')}catch{}
-      return `<li class="tab${url?' linked':''}${dusty?' dusty':''}" data-id="${esc(t.id)}" style="${pos[i]};z-index:${n-i};--k:${n>1?(i/(n-1)).toFixed(3):0};animation-delay:${Math.min(i,24)*40}ms">
+      return `<li class="tab${url?' linked':''}${isChecked(t)?' seen':''}${!url&&String(t.name).trim().toLowerCase()==='x'?' blank':''}${dusty?' dusty':''}" data-id="${esc(t.id)}" style="${pos[i]};z-index:${n-i};--k:${n>1?(i/(n-1)).toFixed(3):0};animation-delay:${Math.min(i,24)*40}ms">
         <a class="main" href="${esc(url)||'#'}" target="_blank" rel="noopener noreferrer">
           <div class="name">${fmt(t.name)}</div>${url?'':'<div class="nolink">+ add link</div>'}
           ${dusty?`<div class="dustnote">Not opened in ${esc(ago(idle).replace(' ago',''))}. Still following?</div>`:''}
@@ -259,7 +265,7 @@ function connect(){useLocal('')}
 
 /* ---------- actions ---------- */
 const byId=id=>tabs.find(t=>t.id===id);
-function markSeen(t){t.openedAt=NOW();t.visits=(t.visits||0)+1;put(t);render()}
+function markSeen(t){t.openedAt=NOW();t.checkedAt=NOW();t.visits=(t.visits||0)+1;put(t);render()}
 function newId(){return't'+NOW().toString(36)+Math.random().toString(36).slice(2,7)}
 
 function openForm(t){
@@ -290,7 +296,7 @@ $('addBtn').onclick=()=>openForm();
 function samples(){loadPlaceholders();adopt();render()}
 
 function showMenu(t,x,y){
-  menuFor=t;const m=$('menu');m.classList.add('on');
+  menuFor=t;$('checkItem').textContent=isChecked(t)?'Mark as unchecked':'Mark as checked';const m=$('menu');m.classList.add('on');
   const w=m.offsetWidth,hgt=m.offsetHeight;
   m.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-hgt-8))+'px';
   m.querySelector('button').focus();
@@ -299,6 +305,7 @@ function hideMenu(){$('menu').classList.remove('on');menuFor=null}
 $('menu').addEventListener('click',e=>{
   const a=e.target.closest('button')?.dataset.a, t=menuFor;hideMenu();if(!t||!a)return;
   if(a==='open'){const u=safeUrl(t.url);if(u){const l=document.querySelector(`.tab[data-id="${CSS.escape(t.id)}"] .main`);l&&l.click()}}
+  if(a==='check'){t.checkedAt=isChecked(t)?0:NOW();put(t);render()}
   if(a==='top'){t.order=tabs.reduce((m,x)=>Math.min(m,x.order??0),0)-1;put(t);render()}
   if(a==='edit')openForm(t);
   if(a==='del'){tabs=tabs.filter(x=>x!==t);lastDeleted=t;drop(t);render();showToast(`Deleted “${t.name}”.`,true)}
@@ -332,7 +339,7 @@ new ResizeObserver(()=>{if(cols()!==lastC&&!document.querySelector('.sortable-ch
 setInterval(()=>{if(!$('menu').classList.contains('on'))render()},60000);
 render();connect();
 /* if a newer version has been pushed, load it instead of an old saved copy */
-const TABSAVE_VERSION='2026-12-18k';
+const TABSAVE_VERSION='2026-12-19b';
 try{const base=location.href.split('#')[0].split('?')[0];
   fetch(base+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
     const m=t.match(/const TABSAVE_VERSION='([^']+)'/);
