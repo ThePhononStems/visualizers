@@ -97,7 +97,7 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1.05;lett
   <h3>Using UPTOP</h3>
   <ul>
     <li>Click a tab to open that account in a new window. Tabs are maroon until you open them, then light blue for the rest of the day; each morning they all go back to maroon.</li>
-    <li>Drag tabs around to set your priorities. The ones you care about rise to the top, the rest sink.</li>
+    <li>Every time you open a tab it moves up three places, so the ones you check most drift to the top and the rest sink. You can still drag tabs anywhere.</li>
     <li>Right-click a tab (or tap ⋯) to open, edit, move it to the top, or delete it.</li>
     <li>A tab can hold several links, such as someone’s Instagram and Facebook. Put one per line when you edit it, and each shows as a small button on the tab.</li>
     <li>Tabs you haven’t opened in over six weeks fade, so you can spot the ones to drop.</li>
@@ -178,7 +178,7 @@ function isChecked(t){const d=new Date();d.setHours(0,0,0,0);return (t.checkedAt
 function safeUrl(u){return /^https:\/\//i.test(u||'')?u:''}
 function normUrl(s){s=(s||'').trim();if(!s)return'';if(/^http:\/\//i.test(s))s='https://'+s.slice(7);if(!/^https:\/\//i.test(s))s='https://'+s.replace(/^\/+/,'');try{const u=new URL(s);return u.hostname.includes('.')?u.href:''}catch{return''}}
 
-const PH=[["BAD FAITH (YOUTUBE)", "https://www.youtube.com/@BadFaithPodcast/videos", "web"], ["DOPPLER RADAR (MASS)", "https://www.accuweather.com/en/us/massachusetts/weather-radar", "web"], ["JASON BALDARI PHOTO", "https://www.instagram.com/jasonbaldariphoto/", "web"], ["Gabriel Rufián", "https://instagram.com/gabrielrufian", "web"], ["Chris Hedges", "https://www.youtube.com/@ChrisHedgesChannel/videos", "web"], ["Due Dissidence", "https://www.youtube.com/@DueDissidence/videos", "web"], ["DANIEL HEIDKAMP", "https://www.instagram.com/danielheidkamp", "web"], ["ERIC LAURITS", "https://www.instagram.com/ericlaurits", "web"], ["Edel Rodriguez", "https://www.instagram.com/edelrodriguezstudio", "web"], ["EL PAIS", "https://www.instagram.com/el_pais", "web"], ["vv abundant", "https://www.instagram.com/vv_abundant/", "web"], ["Stacy", "https://www.instagram.com/pietaricreative", "web"], ["Jesse Duquette", "https://www.instagram.com/misterjesseduquette", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"]];
+const PH=[["BAD FAITH (YOUTUBE)", "https://www.youtube.com/@BadFaithPodcast/videos", "web"], ["DOPPLER RADAR (MASS)", "https://www.accuweather.com/en/us/massachusetts/weather-radar", "web"], ["JASON BALDARI PHOTO", "https://www.instagram.com/jasonbaldariphoto/", "web"], ["Gabriel Rufián", "https://instagram.com/gabrielrufian", "web"], ["Chris Hedges", "https://www.youtube.com/@ChrisHedgesChannel/videos", "web"], ["Due Dissidence", "https://www.youtube.com/@DueDissidence/videos", "web"], ["DANIEL HEIDKAMP", "https://www.instagram.com/danielheidkamp", "web"], ["ERIC LAURITS", "https://www.instagram.com/ericlaurits", "web"], ["Edel Rodriguez", "https://www.instagram.com/edelrodriguezstudio", "web"], ["EL PAIS", "https://www.instagram.com/el_pais", "web"], ["vv abundant", "https://www.instagram.com/vv_abundant/", "web"], ["Stacy", "https://www.instagram.com/pietaricreative", "web"], ["Jesse Duquette", "https://www.instagram.com/misterjesseduquette", "web"], ["JEREMY MIRANDA", "https://www.instagram.com/jeremy_miranda_/", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"], ["x", "", "web"]];
 let isPH=false;
 function loadPlaceholders(){const t0=NOW();isPH=true;tabs=PH.map((p,i)=>({id:'ph'+i,name:p[0],url:p[1],kind:p[2],order:i,createdAt:t0,openedAt:t0,visits:0}))}
 /* placeholders live only on screen until you change something; then the whole list is saved */
@@ -228,7 +228,7 @@ async function drop(t){if(isPH){isPH=false;tabs.forEach(x=>put(x))}if(mode==='db
 /* tabs added to the built-in list after you started using TABSAVE are added to your saved list once */
 function mergeDefaults(){
   const KEY=LS+'.known';let known=null;try{known=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
-  if(!Array.isArray(known))known=PH.map(p=>p[0]).filter(n=>!['ENVIRONMENT','MUSIC FOR MORE','MATRIX IRL','DOPPLER RADAR (MASS)','JASON BALDARI PHOTO','DANIEL HEIDKAMP','ERIC LAURITS','Edel Rodriguez','EL PAIS'].includes(n));
+  if(!Array.isArray(known))known=PH.map(p=>p[0]).filter(n=>!['ENVIRONMENT','MUSIC FOR MORE','MATRIX IRL','DOPPLER RADAR (MASS)','JASON BALDARI PHOTO','DANIEL HEIDKAMP','ERIC LAURITS','Edel Rodriguez','EL PAIS','JEREMY MIRANDA'].includes(n));
   const have=new Set(tabs.map(t=>t.name.toLowerCase()));let added=0;
   PH.forEach((p,i)=>{if(known.includes(p[0])||have.has(p[0].toLowerCase()))return;
     let before=null;for(let k=i-1;k>=0&&!before;k--)before=tabs.find(t=>t.name===PH[k][0]);
@@ -265,7 +265,12 @@ function connect(){useLocal('')}
 
 /* ---------- actions ---------- */
 const byId=id=>tabs.find(t=>t.id===id);
-function markSeen(t){t.openedAt=NOW();t.checkedAt=NOW();t.visits=(t.visits||0)+1;put(t);render()}
+/* each open moves a tab up a few places, so the ones you check most drift to the top */
+const CLIMB=3;
+function climb(t){tabs.sort((a,b)=>(a.order??0)-(b.order??0));const i=tabs.indexOf(t);if(i<0)return;
+  const j=Math.max(0,i-CLIMB);tabs.splice(i,1);tabs.splice(j,0,t);
+  tabs.forEach((x,k)=>{if(x.order!==k||x===t){x.order=k;if(x!==t)put(x)}})}
+function markSeen(t){t.openedAt=NOW();t.checkedAt=NOW();t.visits=(t.visits||0)+1;climb(t);put(t);render()}
 function newId(){return't'+NOW().toString(36)+Math.random().toString(36).slice(2,7)}
 
 function openForm(t){
@@ -339,7 +344,7 @@ new ResizeObserver(()=>{if(cols()!==lastC&&!document.querySelector('.sortable-ch
 setInterval(()=>{if(!$('menu').classList.contains('on'))render()},60000);
 render();connect();
 /* if a newer version has been pushed, load it instead of an old saved copy */
-const TABSAVE_VERSION='2026-12-19b';
+const TABSAVE_VERSION='2026-12-23a';
 try{const base=location.href.split('#')[0].split('?')[0];
   fetch(base+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
     const m=t.match(/const TABSAVE_VERSION='([^']+)'/);
