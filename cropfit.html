@@ -75,6 +75,10 @@ input[type=range]{width:100%;accent-color:var(--marker)}
 .thumb .n.zero{color:var(--muted)}
 .thumb .x{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.7);border:0;color:var(--fg);font-size:12px;line-height:18px;display:none;cursor:pointer}
 .thumb:hover .x,.thumb:focus-within .x{display:block}
+#pview{position:fixed;inset:0;z-index:55;background:rgba(8,8,10,.9);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+#pview figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%}
+#pview canvas{display:block;max-width:100%;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#pview figcaption{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:center}
 #lightbox{position:fixed;inset:0;z-index:50;background:rgba(8,8,10,.88);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
 #lightbox figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%}
 #lightbox canvas{display:block;max-width:100%;box-shadow:0 10px 40px rgba(0,0,0,.6);cursor:default}
@@ -236,7 +240,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-r
       <div class="meta" id="pvMeta">—</div>
     </div>
 
-    <p class="hint">Click to place a point, or drag a box around a subject to tell the tool how big it is. Up to 3 per photo. Number 1 is the main subject and carries the most weight; right-click (or Option-click) a point to make it number 1. Drag a point to move it, click it to remove it. Drag the tab on top of the crop frame to move the crop by hand. <kbd>←</kbd> <kbd>→</kbd> switch photos, <kbd>Del</kbd> clears points, <kbd>R</kbd> resets a moved crop.</p>
+    <p class="hint">Click to place a point, or drag a box around a subject to tell the tool how big it is. Up to 3 per photo. Number 1 is the main subject and carries the most weight; right-click (or Option-click) a point to make it number 1. Drag a point to move it, click it to remove it. Drag the tab on top of the crop frame to move the crop by hand. <kbd>←</kbd> <kbd>→</kbd> switch photos, <kbd>Del</kbd> clears points, <kbd>R</kbd> resets a moved crop, <kbd>P</kbd> shows a clean enlarged preview of the crop.</p>
   </aside>
 
   <section class="stagewrap">
@@ -289,6 +293,9 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-r
   </section>
 </main>
 <div id="toast" role="status"></div>
+<div id="pview" role="dialog" aria-modal="true" aria-label="Crop preview" hidden>
+  <figure><canvas id="pvCanvas"></canvas><figcaption id="pvCap"></figcaption></figure>
+</div>
 <div id="lightbox" role="dialog" aria-modal="true" aria-label="Cropped file preview" hidden>
   <figure>
     <div class="lbrow">
@@ -1059,6 +1066,9 @@ ratioHint(); $("quality").value = S.quality; $("qv").textContent = S.quality; se
 stage.addEventListener("drop", e => { if (e.dataTransfer.files.length) loadFiles(e.dataTransfer.files); });
 document.addEventListener("keydown", e => {
   if (e.target.matches("input,select")) return;
+  // P: enlarged preview of the current crop, with no guides or points drawn; P again (or Esc, or a click) closes it
+  if ((e.key === "p" || e.key === "P") && !e.metaKey && !e.ctrlKey && !e.altKey && lbIndex < 0){ e.preventDefault(); togglePreview(); return; }
+  if (e.key === "Escape" && !$("pview").hidden){ e.preventDefault(); togglePreview(false); return; }
   if (hl.size && lbIndex < 0){
     if (e.key === "Delete" || e.key === "Backspace"){ e.preventDefault(); removeHighlighted(); return; }
     if (e.key === "Escape"){ hl.clear(); refreshOuts(); return; }
@@ -1199,6 +1209,20 @@ function openLightbox(i){
   $("lbCap").textContent = `${o.name} · ${Math.round(o.rect.w)} × ${Math.round(o.rect.h)} px · ${o.label}` + (S.outs.length > 1 ? ` · ${i+1} of ${S.outs.length} · ← → step · ✓ Enter keep · ✕ Delete remove · Esc close` : " · ✓ Enter keep · ✕ Delete remove · Esc close");
   lb.tabIndex = -1; lb.focus();
 }
+function togglePreview(force){
+  const pv = $("pview"), open = force === undefined ? pv.hidden : force;
+  if (!open){ pv.hidden = true; return; }
+  const im = cur(); if (!im){ toast("Upload a photo first."); return; }
+  const c = cropFor(im) || { x:0, y:0, w:im.w, h:im.h, label:"original" };
+  const cv3 = $("pvCanvas"), dpr = window.devicePixelRatio || 1;
+  const k = Math.min((window.innerWidth - 48) / c.w, (window.innerHeight - 80) / c.h, 4 / dpr);
+  const cw = Math.round(c.w*k), chh = Math.round(c.h*k);
+  cv3.style.width = cw + "px"; cv3.style.height = chh + "px"; cv3.width = Math.round(cw*dpr); cv3.height = Math.round(chh*dpr);
+  cv3.getContext("2d").drawImage(im.img, c.x, c.y, c.w, c.h, 0, 0, cv3.width, cv3.height);
+  $("pvCap").textContent = `${im.name} · ${Math.round(c.w)} × ${Math.round(c.h)} px · ${c.label === "original" ? "original shape" : c.label}` + (im.points.length ? "" : " · uncropped (no points yet)") + " · P or Esc to close";
+  pv.hidden = false;
+}
+$("pview").addEventListener("click", () => togglePreview(false));
 function closeLightbox(){ $("lightbox").hidden = true; lbIndex = -1; if (lbReturn && lbReturn.focus) lbReturn.focus(); }
 $("lightbox").addEventListener("click", e => { if (e.target === $("lightbox") || e.target.closest("figcaption")) closeLightbox(); });
 // review buttons: ✓ keeps the file and selects it for export, ✕ removes it; both move on to the next file
