@@ -100,6 +100,8 @@ input[type=range]{width:100%;accent-color:var(--marker)}
 .cropbtn{background:#0b0b0c;color:#fff;border:1.5px solid #fff;font-weight:600;padding:10px 16px;flex:0 0 auto}
 .cropbtn:hover{background:#000;border-color:var(--marker)}
 .cropbtn:disabled{opacity:.4}
+.marquee{position:fixed;z-index:40;border:1.5px solid var(--info);background:rgba(34,195,255,.12);pointer-events:none;border-radius:2px}
+.outs.dragging, .outs.dragging *{user-select:none;cursor:crosshair}
 .outsbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .thumb.out{height:96px}
 .thumb.out .tag{position:absolute;left:4px;bottom:4px;font-family:var(--mono);font-size:10.5px;background:rgba(0,0,0,.72);border-radius:4px;padding:0 5px;color:var(--fg)}
@@ -270,6 +272,8 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-r
       <div class="outsbar">
         <span class="label" id="outsLabel">Cropped files</span><span class="meta" id="outsCount"></span>
         <span class="spacer"></span>
+        <button class="btn" id="selAllBtn" title="Select every cropped file (or drag across thumbnails)">Select all</button>
+        <button class="btn" id="clearSelBtn" title="Deselect everything">Clear all</button>
         <button class="btn" id="selBtn">Select images to export</button>
         <button class="btn primary" id="expBtn">Export all</button>
       </div>
@@ -288,7 +292,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-r
       </div>
       </div>
       <div class="strip" id="outs"></div>
-      <p class="hint" id="outsEmpty">Crops you make with “Crop to new file” appear here. Click one to highlight it and press Delete to remove it; double-click to see it enlarged. Each one is frozen as it was, so you can change the settings for the next photo, or crop the same photo again a different way, without affecting it.</p>
+      <p class="hint" id="outsEmpty">Crops you make with “Crop to new file” appear here. Click one to select it (or drag across several, or use Select all); Delete removes the selection and “Export selected” saves it; double-click to see one enlarged. Each one is frozen as it was, so you can change the settings for the next photo, or crop the same photo again a different way, without affecting it.</p>
     </section>
   </section>
 </main>
@@ -1108,7 +1112,49 @@ function removeHighlighted(){
   toast(n === 1 ? "Removed 1 file from the export list." : `Removed ${n} files from the export list.`);
   return true;
 }
-document.addEventListener("click", e => { if (hl.size && !e.target.closest("#outs") && !e.target.closest("#lightbox")){ hl.clear(); refreshOuts(); } });
+document.addEventListener("click", e => { if (hl.size && !e.target.closest(".outs") && !e.target.closest("#lightbox")){ hl.clear(); refreshOuts(); } });
+// Select all / Clear all act on whichever selection is showing: blue highlights, or the export checkmarks in "Select images to export" mode
+function selectAllOuts(on){
+  if (selecting) S.outs.forEach(o => o.picked = on);
+  else { hl.clear(); if (on) S.outs.forEach(o => hl.add(o.id)); }
+  refreshOuts();
+}
+$("selAllBtn").onclick = () => selectAllOuts(true);
+$("clearSelBtn").onclick = () => selectAllOuts(false);
+// drag a rectangle across the thumbnails to select several (Shift-drag adds to the selection)
+(() => {
+  const sec = document.querySelector(".outs"); let m = null, suppress = false;
+  document.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || !S.outs.length || e.target.closest("button:not(.thumb), input, label, select, .chips, a, canvas, #lightbox, #pview")) return;
+    // start anywhere in the Cropped files section, or in the margin just around the thumbnails
+    const r = $("outs").getBoundingClientRect(), pad = 32;
+    const near = e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad && e.clientY < r.bottom + pad;
+    if (!near && !e.target.closest(".outs")) return;
+    e.preventDefault();   // no text selection while dragging
+    m = { x: e.clientX, y: e.clientY, add: e.shiftKey, base: selecting ? new Set(S.outs.filter(o => o.picked).map(o => o.id)) : new Set(hl), box: null, id: e.pointerId };
+  });
+  window.addEventListener("pointermove", e => {
+    if (!m) return;
+    if (!m.box){
+      if (Math.hypot(e.clientX - m.x, e.clientY - m.y) < 6) return;
+      m.box = document.createElement("div"); m.box.className = "marquee"; document.body.appendChild(m.box); sec.classList.add("dragging");
+    }
+    const x0 = Math.min(m.x, e.clientX), y0 = Math.min(m.y, e.clientY), x1 = Math.max(m.x, e.clientX), y1 = Math.max(m.y, e.clientY);
+    Object.assign(m.box.style, { left: x0 + "px", top: y0 + "px", width: (x1 - x0) + "px", height: (y1 - y0) + "px" });
+    const hit = new Set();
+    for (const b of $("outs").children){ const r = b.getBoundingClientRect(); if (r.right > x0 && r.left < x1 && r.bottom > y0 && r.top < y1) hit.add(+b.dataset.id); }
+    const chosen = new Set(m.add ? [...m.base, ...hit] : hit);
+    if (selecting) S.outs.forEach(o => o.picked = chosen.has(o.id)); else { hl.clear(); chosen.forEach(id => hl.add(id)); }
+    refreshOuts();
+  });
+  window.addEventListener("pointerup", () => {
+    if (!m) return;
+    if (m.box){ m.box.remove(); sec.classList.remove("dragging"); suppress = true; setTimeout(() => suppress = false, 0); }
+    m = null;
+  });
+  // the click that ends a drag shouldn't also toggle a thumbnail or clear the selection
+  document.addEventListener("click", e => { if (suppress){ e.stopPropagation(); e.preventDefault(); suppress = false; } }, true);
+})();
 const rectOf = c => ({ x:c.x, y:c.y, w:c.w, h:c.h });
 function uniqueName(base){
   const taken = new Set(S.outs.map(o => o.name));
@@ -1189,8 +1235,12 @@ function outsMeta(){
   $("outsCount").textContent = n ? `${n} file${n > 1 ? "s" : ""}${selecting ? ` · ${picked} selected` : ""}` : "";
   $("selBtn").textContent = selecting ? "Cancel" : "Select images to export";
   $("selBtn").disabled = !n;
-  $("expBtn").textContent = selecting ? `Export selected (${picked})` : "Export all";
+  const chosen = selecting ? picked : hl.size;
+  $("expBtn").textContent = chosen ? `Export selected (${chosen})` : (selecting ? "Export selected (0)" : "Export all");
   $("expBtn").disabled = selecting ? !picked : !n;
+  $("selAllBtn").disabled = !n || chosen === n;
+  $("clearSelBtn").disabled = !chosen;
+  if (!selecting && hl.size) $("outsCount").textContent = `${n} file${n > 1 ? "s" : ""} · ${hl.size} selected`;
 }
 /* enlarged preview of a cropped file: double-click a thumbnail; click outside or press Esc to close, arrows to step */
 let lbIndex = -1, lbReturn = null;
@@ -1251,7 +1301,7 @@ window.addEventListener("resize", () => { if (lbIndex >= 0) openLightbox(lbIndex
 
 $("selBtn").onclick = () => { selecting = !selecting; if (!selecting) S.outs.forEach(o => o.picked = false); renderOuts(); };
 $("expBtn").onclick = async () => {
-  const list = selecting ? S.outs.filter(o => o.picked) : S.outs.slice();
+  const list = selecting ? S.outs.filter(o => o.picked) : hl.size ? S.outs.filter(o => hl.has(o.id)) : S.outs.slice();
   if (!list.length) return;
   const btn = $("expBtn"); btn.disabled = true;
   try {
